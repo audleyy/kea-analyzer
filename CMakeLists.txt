@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.20)
+project(KeaAnalyzer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTORCC ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
+
+add_executable(kea
+  src/main.cpp
+  src/gui/MainWindow.cpp
+  src/network/HttpClient.cpp
+  src/analysis/PassiveAnalyzer.cpp
+  src/core/ScanEngine.cpp
+  resources/resources.qrc
+)
+
+target_include_directories(kea PRIVATE src includes)
+target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL)
