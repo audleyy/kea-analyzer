@@ -9,6 +9,7 @@ string trim(const string& text) {
   if (first == string::npos) return "";
 
   size_t last = text.find_last_not_of(" \t\r\n");
+
   return text.substr(first, last - first + 1);
 }
 
@@ -50,11 +51,14 @@ size_t readHeader(char* data, size_t size, size_t count, void* userData) {
     if (header.name == "set-cookie") {
       size_t equals = header.value.find('=');
       size_t end = header.value.find(';');
+
       if (equals != string::npos && (end == string::npos || equals < end)) {
         string maskedValue = header.value.substr(0, equals + 1) + "[hidden]";
+
         if (end != string::npos) {
           maskedValue += header.value.substr(end);
         }
+        
         header.value = maskedValue;
       } else {
         header.value = "[hidden]";
@@ -76,6 +80,7 @@ size_t readHeader(char* data, size_t size, size_t count, void* userData) {
 
 bool isText(const string& contentType) {
   string type = lower(trim(contentType.substr(0, contentType.find(';'))));
+  
   return type.rfind("text/", 0) == 0 || type == "application/json" ||
     type == "application/xml" || type == "application/javascript" ||
     (type.size() >= 5 && type.substr(type.size() - 5) == "+json") ||

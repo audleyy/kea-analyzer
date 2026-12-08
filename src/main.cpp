@@ -5,6 +5,7 @@
 #include <QMessageBox>
 #include <curl/curl.h>
 #include "gui/MainWindow.h"
+#include "storage/Storage.h"
 
 using namespace std;
 
@@ -30,6 +31,18 @@ int main(int argc, char* argv[]) {
   if (styleFile.open(QIODevice::ReadOnly)) {
     app.setStyleSheet(QString::fromUtf8(styleFile.readAll()));
   }
+
+  Storage storage("dbname=kea_analyzer connect_timeout=5");
+
+  if (!storage.isConnected()) {
+    QMessageBox::critical(
+      nullptr,
+      "Ошибка PostgreSQL",
+      QString::fromStdString(storage.getError())
+    );
+
+  return 1;
+}
 
   if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
     QMessageBox::critical(nullptr, "Ошибка", "Не удалось инициализировать libcurl");

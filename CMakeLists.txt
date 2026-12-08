@@ -8,6 +8,7 @@ set(CMAKE_AUTORCC ON)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
+find_package(PostgreSQL REQUIRED)
 
 add_executable(kea
   src/main.cpp
@@ -16,7 +17,9 @@ add_executable(kea
   src/analysis/PassiveAnalyzer.cpp
   src/core/ScanEngine.cpp
   resources/resources.qrc
+  src/storage/Storage.cpp
 )
 
 target_include_directories(kea PRIVATE src includes)
 target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL)
+target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL PostgreSQL::PostgreSQL)
