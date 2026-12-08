@@ -43,10 +43,19 @@ PGresult* Storage::executeQuery(const string& fileName, int count, const char* c
 
   PGresult* result = PQexecParams(connection, query.c_str(), count, nullptr, params, nullptr, nullptr, 0);
 
-  if (result == nullptr || (PQresultStatus(result) != PGRES_TUPLES_OK && PQresultStatus(result) != PGRES_COMMAND_OK)) {
+  if (result == nullptr) {
+    throw runtime_error("Не получени результат SQL-запроса: " + fileName);
+  }
+
+  if (PQresultStatus(result) != PGRES_TUPLES_OK && PQresultStatus(result) != PGRES_COMMAND_OK) {
+    char* code = PQresultErrorField(result, PG_DIAG_SQLSTATE);
+
+    string sqlState = code != nullptr ? string(code) : "unknown";
+
     PQclear(result);
 
-    throw runtime_error("Ошибка выполнения SQL-запроса");
+    throw SqlError("Ошибка выполнения SQL-запроса: " + fileName +
+    " (SQLSTATE: " + sqlState + ")", sqlState);
   }
 
   return result;
@@ -76,4 +85,28 @@ bool Storage::createPassphrase(const string& password) {
   PQclear(result);
 
   return success;
+}
+
+bool Storage::verifyPassphrase(const string& password) const {
+  if (password.empty() || password.find('\0') != string::npos) {
+    return false;
+  }
+
+  const char* params[] = {password.c_str()};
+
+  try {
+    PGresult* result = executeQuery("verifyPassphrase.sql", 1, params);
+
+    bool success = PQntuples(result) == 1 && string(PQgetvalue(result, 0, 0)) == "t";
+
+    PQclear(result);
+
+    return success;
+  } catch (const SqlError& error) {
+    if (error.getState() == "39000") {
+      return false;
+    }
+
+    throw;
+  }
 }

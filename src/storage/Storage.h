@@ -8,6 +8,19 @@
 
 using namespace std;
 
+class SqlError : public runtime_error {
+private:
+  string state;
+
+public:
+  SqlError(const string& message, const string& state)
+    : runtime_error(message), state(state) {}
+
+  const string& getState() const {
+    return state;
+  }
+};
+
 class Storage {
 private:
   PGconn* connection;
@@ -28,6 +41,7 @@ public:
 
   bool hasPassphrase() const;
   bool createPassphrase(const string& password);
+  bool verifyPassphrase(const string& password) const;
 };
 
 #endif

@@ -1,4 +1,9 @@
 /build
 /build/
 
+.vscode/
 .vscode
+
+
+.env
+.env.*

@@ -3,8 +3,11 @@
 #include <QPalette>
 #include <QColor>
 #include <QMessageBox>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <curl/curl.h>
 #include "gui/MainWindow.h"
+#include "gui/UnlockDialog.h"
 #include "storage/Storage.h"
 
 using namespace std;
@@ -41,8 +44,20 @@ int main(int argc, char* argv[]) {
       QString::fromStdString(storage.getError())
     );
 
-  return 1;
-}
+    return 1;
+  }
+
+  try {
+    UnlockDialog dialog(storage);
+
+    if (dialog.exec() != QDialog::Accepted) {
+      return 0;
+    }
+  } catch (const exception&) {
+    QMessageBox::critical(nullptr, "Ошибка", "Не удалось открыть хранилище");
+
+    return 1;
+  }
 
   if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
     QMessageBox::critical(nullptr, "Ошибка", "Не удалось инициализировать libcurl");

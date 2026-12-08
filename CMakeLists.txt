@@ -4,6 +4,7 @@ project(KeaAnalyzer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
 find_package(PkgConfig REQUIRED)
@@ -11,8 +12,14 @@ pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
 find_package(PostgreSQL REQUIRED)
 
 add_executable(kea
-  src/main.cpp
   src/gui/MainWindow.cpp
+  src/gui/MainWindow.h
+  src/gui/MainWindow.ui
+
+  src/gui/UnlockDialog.cpp
+  src/gui/UnlockDialog.h
+  src/gui/UnlockDialog.ui
+  src/main.cpp
   src/network/HttpClient.cpp
   src/analysis/PassiveAnalyzer.cpp
   src/core/ScanEngine.cpp
