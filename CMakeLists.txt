@@ -18,6 +18,7 @@ add_executable(kea
   src/core/ScanEngine.cpp
   resources/resources.qrc
   src/storage/Storage.cpp
+  sql/queries.qrc
 )
 
 target_include_directories(kea PRIVATE src includes)

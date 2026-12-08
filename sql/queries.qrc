@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/sql">
+    <file alias="hasPassphrase.sql">queries/hasPassphrase.sql</file>
+    <file alias="createPassphrase.sql">queries/createPassphrase.sql</file>
+  </qresource>
+</RCC>
