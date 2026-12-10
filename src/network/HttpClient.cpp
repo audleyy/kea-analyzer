@@ -22,9 +22,24 @@ string lower(string text) {
   return text;
 }
 
+struct TransferData {
+  HttpResponse& response;
+  size_t headerBytes = 0;
+  size_t bodyBytes = 0;
+};
+
+int checkCancelled(void* userData, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
+  const ScanProgress* progress = (const ScanProgress*)userData;
+  return progress->isCancelled() ? 1 : 0;
+}
+
 size_t readHeader(char* data, size_t size, size_t count, void* userData) {
   size_t bytes = size * count;
-  HttpResponse* response = (HttpResponse*)userData;
+  TransferData* transfer = (TransferData*)userData;
+  HttpResponse* response = &transfer->response;
+
+  if (bytes > 64 * 1024 - transfer->headerBytes) return 0;
+  transfer->headerBytes += bytes;
 
   try {
     string line(data, bytes);
@@ -34,6 +49,7 @@ size_t readHeader(char* data, size_t size, size_t count, void* userData) {
       response->contentType.clear();
       response->body.clear();
       response->truncated = false;
+      transfer->bodyBytes = 0;
       return bytes;
     }
 
@@ -83,31 +99,43 @@ bool isText(const string& contentType) {
   
   return type.rfind("text/", 0) == 0 || type == "application/json" ||
     type == "application/xml" || type == "application/javascript" ||
+    type == "application/xhtml+xml" ||
     (type.size() >= 5 && type.substr(type.size() - 5) == "+json") ||
     (type.size() >= 4 && type.substr(type.size() - 4) == "+xml");
 }
 
 size_t readBody(char* data, size_t size, size_t count, void* userData) {
   size_t bytes = size * count;
-  HttpResponse* response = (HttpResponse*)userData;
+  TransferData* transfer = (TransferData*)userData;
+  HttpResponse* response = &transfer->response;
 
   try {
-    if (!isText(response->contentType)) return bytes;
-
-    size_t remaining = 1024 * 1024 - response->body.size();
+    size_t remaining = 1024 * 1024 - transfer->bodyBytes;
     size_t length = min(bytes, remaining);
-    response->body.append(data, length);
 
-    if (length < bytes) response->truncated = true;
+    if (isText(response->contentType)) response->body.append(data, length);
+
+    transfer->bodyBytes += length;
+
+    if (length < bytes) {
+      response->truncated = true;
+      return length;
+    }
+
     return bytes;
   } catch (...) {
     return 0;
   }
 }
 
-HttpResponse HttpClient::get(const string& url, int timeout) {
+HttpResponse HttpClient::get(const string& url, int timeout, const ScanProgress* progress, bool corsProbe) {
   HttpResponse response;
   response.url = url;
+
+  if (progress != nullptr && progress->isCancelled()) {
+    response.error = "Запрос отменен";
+    return response;
+  }
 
   if (timeout < 1 || timeout > 60) {
     response.error = "Недопустимый тайм-аут";
@@ -120,21 +148,50 @@ HttpResponse HttpClient::get(const string& url, int timeout) {
     return response;
   }
 
-  curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+  TransferData transfer{response};
+
   long requestTimeout = timeout;
-  curl_easy_setopt(curl, CURLOPT_TIMEOUT, requestTimeout);
-  curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
-  curl_easy_setopt(curl, CURLOPT_DISALLOW_USERNAME_IN_URL, 1L);
-  curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
-  curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
-  curl_easy_setopt(curl, CURLOPT_USERAGENT, "KeaAnalyzer/0.1");
-  curl_easy_setopt(curl, CURLOPT_PROXY, "");
-  curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http,https");
-  curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, readHeader);
-  curl_easy_setopt(curl, CURLOPT_HEADERDATA, &response);
-  curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, readBody);
-  curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
+
+  if (curl_easy_setopt(curl, CURLOPT_URL, url.c_str()) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_TIMEOUT, requestTimeout) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_DISALLOW_USERNAME_IN_URL, 1L) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_USERAGENT, "KeaAnalyzer/0.1") != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_PROXY, "") != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http,https") != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, readHeader) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_HEADERDATA, &transfer) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, readBody) != CURLE_OK ||
+      curl_easy_setopt(curl, CURLOPT_WRITEDATA, &transfer) != CURLE_OK) {
+    curl_easy_cleanup(curl);
+    response.error = "Не удалось настроить HTTP-запрос";
+    return response;
+  }
+
+  if (progress != nullptr) {
+    if (curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L) != CURLE_OK ||
+        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, checkCancelled) != CURLE_OK ||
+        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, progress) != CURLE_OK) {
+      curl_easy_cleanup(curl);
+      response.error = "Не удалось настроить отмену запроса";
+      return response;
+    }
+  }
+
+  curl_slist* headers = nullptr;
+
+  if (corsProbe) {
+    headers = curl_slist_append(nullptr, "Origin: https://kea-check.invalid");
+    if (headers == nullptr || curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers) != CURLE_OK) {
+      curl_slist_free_all(headers);
+      curl_easy_cleanup(curl);
+      response.error = "Не удалось подготовить проверку CORS";
+      return response;
+    }
+  }
 
   CURLcode result = curl_easy_perform(curl);
   curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response.statusCode);
@@ -145,11 +202,14 @@ HttpResponse HttpClient::get(const string& url, int timeout) {
     response.scheme = scheme;
   }
 
-  if (result != CURLE_OK) {
+  if (result == CURLE_ABORTED_BY_CALLBACK && progress != nullptr && progress->isCancelled()) {
+    response.error = "Запрос отменен";
+  } else if (result != CURLE_OK && !(result == CURLE_WRITE_ERROR && response.truncated)) {
     response.error = curl_easy_strerror(result);
     response.tlsError = result == CURLE_PEER_FAILED_VERIFICATION;
   }
 
   curl_easy_cleanup(curl);
+  curl_slist_free_all(headers);
   return response;
 }

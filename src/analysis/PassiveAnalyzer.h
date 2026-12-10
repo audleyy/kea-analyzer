@@ -15,6 +15,7 @@ private:
 
 public:
   Array<Finding> analyze(const HttpResponse& response);
+  string databaseError(const HttpResponse& response);
 };
 
 #endif

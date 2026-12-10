@@ -3,10 +3,13 @@
 
 #include <QMainWindow>
 #include <QFutureWatcher>
+#include <QTimer>
 #include "ui_MainWindow.h"
 #include "array.h"
 #include "models/Target.h"
 #include "models/ScanResult.h"
+#include "models/ScanSettings.h"
+#include "storage/Storage.h"
 
 using namespace std;
 
@@ -14,10 +17,13 @@ class QCloseEvent;
 
 class MainWindow : public QMainWindow {
 private:
+  Storage& storage;
   Array<Target> targets;
-  int nextId = 1;
   Ui::MainWindow ui;
-  QFutureWatcher<ScanResult> watcher;
+  ScanProgress progress;
+  ScanReport report;
+  QFutureWatcher<ScanReport> watcher;
+  QTimer progressTimer;
   bool scanning = false;
 
   void refreshTargets();
@@ -29,11 +35,15 @@ private:
   void selectTarget();
   void startScan();
   void finishScan();
+  void cancelScan();
+  void updateProgress();
+  void showPage(int index);
   void setScanning(bool active);
   void closeEvent(QCloseEvent* event) override;
 
 public:
-  MainWindow();
+  explicit MainWindow(Storage& storage);
+  ~MainWindow();
 };
 
 #endif

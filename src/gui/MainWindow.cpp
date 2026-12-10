@@ -10,7 +10,7 @@
 
 using namespace std;
 
-MainWindow::MainWindow() {
+MainWindow::MainWindow(Storage& storage) : storage(storage) {
   ui.setupUi(this);
 
   ui.targetTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
@@ -18,14 +18,29 @@ MainWindow::MainWindow() {
   ui.targetTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
   ui.findingTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 
-  statusBar()->showMessage("Готов к работе | Цели в памяти");
+  targets = storage.loadTargets();
+  refreshTargets();
+
+  statusBar()->showMessage("Готов к работе | Хранилище разблокировано");
 
   connect(ui.addButton, &QPushButton::clicked, this, &MainWindow::addTarget);
   connect(ui.editButton, &QPushButton::clicked, this, &MainWindow::editTarget);
   connect(ui.deleteButton, &QPushButton::clicked, this, &MainWindow::deleteTarget);
   connect(ui.targetTable, &QTableWidget::itemSelectionChanged, this, &MainWindow::selectTarget);
   connect(ui.scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
-  connect(&watcher, &QFutureWatcher<ScanResult>::finished, this, &MainWindow::finishScan);
+  connect(ui.cancelButton, &QPushButton::clicked, this, &MainWindow::cancelScan);
+  connect(ui.pageSelect, &QComboBox::currentIndexChanged, this, &MainWindow::showPage);
+  connect(&progressTimer, &QTimer::timeout, this, &MainWindow::updateProgress);
+  connect(&watcher, &QFutureWatcher<ScanReport>::finished, this, &MainWindow::finishScan);
+}
+
+MainWindow::~MainWindow() {
+  progress.cancel();
+  progressTimer.stop();
+  try {
+    watcher.waitForFinished();
+  } catch (...) {
+  }
 }
 
 int MainWindow::selectedRow() {
@@ -80,7 +95,13 @@ void MainWindow::addTarget() {
   Target target;
   if (!readTarget(target)) return;
 
-  target.id = nextId++;
+  try {
+    target.id = storage.addTarget(target);
+  } catch (const exception& error) {
+    QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
+    return;
+  }
+
   targets.pushBack(target);
   refreshTargets();
   ui.targetTable->selectRow(ui.targetTable->rowCount() - 1);
@@ -99,6 +120,13 @@ void MainWindow::editTarget() {
 
   if (QMessageBox::question(this, "Изменение", "Сохранить изменения цели?") != QMessageBox::Yes) return;
 
+  try {
+    storage.updateTarget(target);
+  } catch (const exception& error) {
+    QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
+    return;
+  }
+
   targets.replace(row, target);
   refreshTargets();
   ui.targetTable->selectRow(row);
@@ -116,6 +144,13 @@ void MainWindow::deleteTarget() {
 
   if (QMessageBox::question(this, "Удаление", "Удалить выбранную цель?") != QMessageBox::Yes) return;
 
+  try {
+    storage.deleteTarget(targets.get(row).id);
+  } catch (const exception& error) {
+    QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
+    return;
+  }
+
   targets.remove(row);
   refreshTargets();
   ui.nameInput->clear();
@@ -126,6 +161,7 @@ void MainWindow::deleteTarget() {
 
 void MainWindow::selectTarget() {
   ui.permissionCheck->setChecked(false);
+  ui.activeCheck->setChecked(false);
 
   int row = selectedRow();
 
@@ -144,6 +180,12 @@ void MainWindow::setScanning(bool active) {
   ui.editButton->setEnabled(!active);
   ui.deleteButton->setEnabled(!active);
   ui.timeoutInput->setEnabled(!active);
+  ui.depthInput->setEnabled(!active);
+  ui.activeCheck->setEnabled(!active);
+  ui.maxPagesInput->setEnabled(!active);
+  ui.delayInput->setEnabled(!active);
+  ui.cancelButton->setEnabled(active);
+  ui.pageSelect->setEnabled(!active && !report.pages.isEmpty());
   ui.permissionCheck->setEnabled(!active);
   ui.scanButton->setEnabled(!active);
 }
@@ -164,59 +206,131 @@ void MainWindow::startScan() {
   }
 
   string url = targets.get(row).url;
-  int timeout = ui.timeoutInput->value();
+  ScanSettings settings;
+  settings.timeout = ui.timeoutInput->value();
+  settings.depth = ui.depthInput->value();
+  settings.maxPages = ui.maxPagesInput->value();
+  settings.delay = ui.delayInput->value();
+  settings.active = ui.activeCheck->isChecked();
+
+  if (settings.active && QMessageBox::question(this, "Активная проверка",
+      "Будут отправлены дополнительные запросы к исходному URL. Проверки параметров выполняются только на локальном тестовом адресе") != QMessageBox::Yes) return;
+
+  progress.reset();
+  report = ScanReport{};
   setScanning(true);
 
   ui.permissionCheck->setChecked(false);
+  ui.activeCheck->setChecked(false);
+  ui.pageSelect->clear();
   ui.findingTable->setRowCount(0);
   ui.responseView->clear();
   ui.bodyView->clear();
   ui.resultLabel->setText("Проверяется: " + QString::fromStdString(url));
-  statusBar()->showMessage("Выполняется запрос...");
+  ui.scanProgress->setRange(0, 1);
+  ui.scanProgress->setValue(0);
+  statusBar()->showMessage("Сканирование началось");
 
-  watcher.setFuture(QtConcurrent::run([url, timeout]() {
+  progressTimer.start(150);
+  watcher.setFuture(QtConcurrent::run([url, settings, this]() {
     ScanEngine engine;
-    return engine.scan(url, timeout);
+    return engine.scan(url, settings, progress);
   }));
 }
 
+void MainWindow::cancelScan() {
+  if (!scanning) return;
+
+  progress.cancel();
+  ui.cancelButton->setEnabled(false);
+  statusBar()->showMessage("Остановка сканирования...");
+}
+
+void MainWindow::updateProgress() {
+  int completed, scheduled, probes;
+  progress.getCounts(completed, scheduled, probes);
+
+  ui.scanProgress->setRange(0, scheduled > 0 ? scheduled : 1);
+  ui.scanProgress->setValue(completed);
+
+  if (scanning && !progress.isCancelled()) {
+    statusBar()->showMessage("Проверено: " + QString::number(completed) +
+      " | В очереди: " + QString::number(scheduled - completed) +
+      " | Активных запросов: " + QString::number(probes));
+  }
+}
+
 void MainWindow::finishScan() {
+  progressTimer.stop();
+  updateProgress();
   setScanning(false);
-  ScanResult result;
 
   try {
-    result = watcher.result();
+    report = watcher.result();
   } catch (const exception& error) {
     ui.resultLabel->setText("Ошибка: " + QString::fromUtf8(error.what()));
     statusBar()->showMessage("Проверка завершилась с ошибкой");
-
     return;
   } catch (...) {
     ui.resultLabel->setText("Неизвестная ошибка проверки");
     statusBar()->showMessage("Проверка завершилась с ошибкой");
-
     return;
   }
 
-  const HttpResponse& response = result.response;
-  int count = result.findings.length();
-
-  QString summary = QString::fromStdString(response.url) + " | HTTP: " +
-    QString::number(response.statusCode) + " | " +
-    QString::number(response.requestTime, 'f', 3) + " с | Признаков: " +
-    QString::number(count);
-
-  if (!response.error.empty()) {
-    summary += " | Ошибка: " + QString::fromStdString(response.error);
-  } else if (result.findings.isEmpty()) {
-    summary += " | Признаки не обнаружены (не гарантия безопасности)";
+  if (!report.error.empty()) {
+    ui.resultLabel->setText(QString::fromStdString(report.error));
+    statusBar()->showMessage("Проверка не выполнена");
+    return;
   }
 
+  int findings = 0;
+  int errors = 0;
+  ui.pageSelect->blockSignals(true);
+
+  for (size_t i = 0; i < report.pages.length(); i++) {
+    const ScanResult& page = report.pages.get(i);
+    const HttpResponse& response = page.response;
+    findings += page.findings.length();
+
+    if (!response.error.empty()) errors++;
+
+    QString item = QString::fromStdString(response.url) + " | Глубина: " +
+      QString::number(page.depth) + " | " +
+      (response.error.empty() ? QString::number(response.statusCode) : QString("Ошибка"));
+
+    ui.pageSelect->addItem(item);
+  }
+
+  ui.pageSelect->setCurrentIndex(report.pages.isEmpty() ? -1 : 0);
+  ui.pageSelect->blockSignals(false);
+  ui.pageSelect->setEnabled(!report.pages.isEmpty());
+
+  QString summary = report.cancelled ? "Сканирование отменено" : "Сканирование завершено";
+  summary += " | Страниц: " + QString::number(ui.pageSelect->count()) +
+    " | Признаков: " + QString::number(findings) + " | Ошибок: " + QString::number(errors) +
+    " | Активных запросов: " + QString::number(report.activeRequests);
+
+  if (!report.cancelled && findings == 0) summary += " | Отсутствие признаков не гарантирует безопасность";
+
   ui.resultLabel->setText(summary);
+  statusBar()->showMessage(report.cancelled ? "Проверка отменена" : "Проверка завершена");
+
+  showPage(ui.pageSelect->currentIndex());
+}
+
+void MainWindow::showPage(int index) {
+  if (index < 0 || index >= ui.pageSelect->count()) return;
+
+  const ScanResult& page = report.pages.get(index);
+  const HttpResponse& response = page.response;
+  int count = page.findings.length();
 
   QString headers = "URL: " + QString::fromStdString(response.url) + "\n";
   headers += "Протокол: " + QString::fromStdString(response.scheme) + "\n";
   headers += "HTTP-код: " + QString::number(response.statusCode) + "\n";
+  headers += "Глубина: " + QString::number(page.depth) + "\n";
+  headers += "Время запроса: " + QString::number(response.requestTime, 'f', 3) + " с\n";
+  if (!response.error.empty()) headers += "Ошибка: " + QString::fromStdString(response.error) + "\n";
   headers += "Content-Type: " + QString::fromStdString(response.contentType) + "\n\n";
 
   for (size_t i = 0; i < response.headers.length(); i++) {
@@ -234,23 +348,23 @@ void MainWindow::finishScan() {
 
   ui.findingTable->setRowCount(count);
   for (int i = 0; i < count; i++) {
-    const Finding& finding = result.findings.get(i);
+    const Finding& finding = page.findings.get(i);
 
     ui.findingTable->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(finding.category)));
 
     ui.findingTable->setItem(i, 1, new QTableWidgetItem(QString::fromStdString(finding.title)));
 
     ui.findingTable->setItem(i, 2, new QTableWidgetItem(QString::fromStdString(finding.evidence)));
+    ui.findingTable->setItem(i, 3, new QTableWidgetItem(QString::fromStdString(finding.method)));
   }
   ui.findingTable->resizeRowsToContents();
 
-  if (response.error.empty()) statusBar()->showMessage("Проверка завершена");
-  else statusBar()->showMessage("Проверка завершилась с сетевой ошибкой");
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
   if (scanning) {
-    statusBar()->showMessage("Дождитесь завершения запроса или тайм-аута перед выходом");
+    cancelScan();
+    statusBar()->showMessage("Дождитесь остановки сканирования перед выходом");
     event->ignore();
     
     return;

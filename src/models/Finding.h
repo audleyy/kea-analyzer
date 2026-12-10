@@ -9,6 +9,7 @@ struct Finding {
   string category;
   string title;
   string evidence;
+  string method = "Пассивный";
 };
 
 #endif

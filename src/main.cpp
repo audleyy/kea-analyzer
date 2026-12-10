@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
     app.setStyleSheet(QString::fromUtf8(styleFile.readAll()));
   }
 
-  Storage storage("dbname=kea_analyzer connect_timeout=5");
+  Storage storage("host=/var/run/postgresql dbname=kea_analyzer connect_timeout=5");
 
   if (!storage.isConnected()) {
     QMessageBox::critical(
@@ -59,17 +59,26 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
+  if (!storage.isUnlocked()) {
+    QMessageBox::critical(nullptr, "Ошибка", "Хранилище заблокировано");
+    return 1;
+  }
+
   if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
     QMessageBox::critical(nullptr, "Ошибка", "Не удалось инициализировать libcurl");
     return 1;
   }
 
-  int result;
-  {
-    MainWindow window;
+  int result = 1;
+
+  try {
+    MainWindow window(storage);
     window.show();
     result = app.exec();
+  } catch (const exception& error) {
+    QMessageBox::critical(nullptr, "Ошибка хранилища", QString::fromUtf8(error.what()));
   }
+
   curl_global_cleanup();
   return result;
 }

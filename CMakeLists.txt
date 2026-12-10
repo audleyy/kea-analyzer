@@ -3,6 +3,7 @@ project(KeaAnalyzer LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
@@ -22,12 +23,13 @@ add_executable(kea
   src/main.cpp
   src/network/HttpClient.cpp
   src/analysis/PassiveAnalyzer.cpp
+  src/analysis/ActiveAnalyzer.cpp
   src/core/ScanEngine.cpp
+  src/core/Crawler.cpp
   resources/resources.qrc
   src/storage/Storage.cpp
   sql/queries.qrc
 )
 
 target_include_directories(kea PRIVATE src includes)
-target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL)
 target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL PostgreSQL::PostgreSQL)

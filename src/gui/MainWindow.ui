@@ -10,7 +10,7 @@
     </property>
     <property name="windowTitle"><string>Kea Analyzer</string></property>
     <widget class="QWidget" name="centralWidget">
-      <layout class="QVBoxLayout" name="mainLayout" stretch="0,1,0,0,2">
+      <layout class="QVBoxLayout" name="mainLayout" stretch="0,1,0,0,0,2">
         <property name="spacing"><number>12</number></property>
         <property name="leftMargin"><number>16</number></property>
         <property name="topMargin"><number>16</number></property>
@@ -23,7 +23,7 @@
         </item>
         <item>
           <widget class="QGroupBox" name="targetBox">
-            <property name="title"><string>Цели анализа (в памяти)</string></property>
+            <property name="title"><string>Цели анализа</string></property>
             <layout class="QVBoxLayout" name="targetLayout">
               <item>
                 <layout class="QFormLayout" name="targetForm">
@@ -93,7 +93,7 @@
         </item>
         <item>
           <widget class="QGroupBox" name="scanBox">
-            <property name="title"><string>Пассивная проверка одного URL (глубина 0)</string></property>
+            <property name="title"><string>Параметры сканирования</string></property>
             <layout class="QVBoxLayout" name="scanLayout">
               <item>
                 <layout class="QHBoxLayout" name="settingsLayout">
@@ -111,6 +111,46 @@
                     </widget>
                   </item>
                   <item>
+                    <widget class="QLabel" name="depthLabel">
+                      <property name="text"><string>Глубина:</string></property>
+                      <property name="buddy"><cstring>depthInput</cstring></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QSpinBox" name="depthInput">
+                      <property name="minimum"><number>0</number></property>
+                      <property name="maximum"><number>5</number></property>
+                      <property name="value"><number>1</number></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QLabel" name="maxPagesLabel">
+                      <property name="text"><string>Макс. страниц:</string></property>
+                      <property name="buddy"><cstring>maxPagesInput</cstring></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QSpinBox" name="maxPagesInput">
+                      <property name="minimum"><number>1</number></property>
+                      <property name="maximum"><number>50</number></property>
+                      <property name="value"><number>20</number></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QLabel" name="delayLabel">
+                      <property name="text"><string>Пауза, мс:</string></property>
+                      <property name="buddy"><cstring>delayInput</cstring></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QSpinBox" name="delayInput">
+                      <property name="minimum"><number>250</number></property>
+                      <property name="maximum"><number>5000</number></property>
+                      <property name="singleStep"><number>50</number></property>
+                      <property name="value"><number>300</number></property>
+                    </widget>
+                  </item>
+                  <item>
                     <spacer name="settingsSpacer">
                       <property name="orientation"><enum>Qt::Horizontal</enum></property>
                       <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
@@ -120,14 +160,38 @@
               </item>
               <item>
                 <widget class="QCheckBox" name="permissionCheck">
-                  <property name="text"><string>У меня есть разрешение на проверку выбранной цели</string></property>
+                  <property name="text"><string>У меня есть разрешение на проверку выбранной цели в пределах ее протокола, хоста и порта</string></property>
                   <property name="checked"><bool>false</bool></property>
                 </widget>
               </item>
               <item>
-                <widget class="QPushButton" name="scanButton">
-                  <property name="text"><string>Начать проверку</string></property>
+                <widget class="QCheckBox" name="activeCheck">
+                  <property name="text"><string>Включить активные проверки исходного URL</string></property>
+                  <property name="checked"><bool>false</bool></property>
+                  <property name="toolTip"><string>Дополнительные GET-запросы. Проверка параметров только на 127.0.0.1 или ::1.</string></property>
                 </widget>
+              </item>
+              <item>
+                <layout class="QHBoxLayout" name="scanButtonsLayout">
+                  <item>
+                    <widget class="QPushButton" name="scanButton">
+                      <property name="text"><string>Начать проверку</string></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QPushButton" name="cancelButton">
+                      <property name="text"><string>Отменить</string></property>
+                      <property name="enabled"><bool>false</bool></property>
+                    </widget>
+                  </item>
+                  <item>
+                    <widget class="QProgressBar" name="scanProgress">
+                      <property name="maximum"><number>1</number></property>
+                      <property name="value"><number>0</number></property>
+                      <property name="format"><string>%v / %m</string></property>
+                    </widget>
+                  </item>
+                </layout>
               </item>
             </layout>
           </widget>
@@ -138,6 +202,23 @@
             <property name="textFormat"><enum>Qt::PlainText</enum></property>
             <property name="wordWrap"><bool>true</bool></property>
           </widget>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" name="pageLayout">
+            <item>
+              <widget class="QLabel" name="pageLabel">
+                <property name="text"><string>Страница:</string></property>
+                <property name="buddy"><cstring>pageSelect</cstring></property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QComboBox" name="pageSelect">
+                <property name="enabled"><bool>false</bool></property>
+                <property name="sizeAdjustPolicy"><enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum></property>
+                <property name="minimumContentsLength"><number>20</number></property>
+              </widget>
+            </item>
+          </layout>
         </item>
         <item>
           <widget class="QTabWidget" name="tabs">
@@ -158,6 +239,7 @@
                     <column><property name="text"><string>Категория</string></property></column>
                     <column><property name="text"><string>Признак</string></property></column>
                     <column><property name="text"><string>Основание</string></property></column>
+                    <column><property name="text"><string>Метод</string></property></column>
                   </widget>
                 </item>
               </layout>
@@ -204,8 +286,14 @@
     <tabstop>deleteButton</tabstop>
     <tabstop>targetTable</tabstop>
     <tabstop>timeoutInput</tabstop>
+    <tabstop>depthInput</tabstop>
+    <tabstop>maxPagesInput</tabstop>
+    <tabstop>delayInput</tabstop>
     <tabstop>permissionCheck</tabstop>
+    <tabstop>activeCheck</tabstop>
     <tabstop>scanButton</tabstop>
+    <tabstop>cancelButton</tabstop>
+    <tabstop>pageSelect</tabstop>
     <tabstop>tabs</tabstop>
     <tabstop>findingTable</tabstop>
     <tabstop>responseView</tabstop>

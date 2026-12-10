@@ -9,6 +9,7 @@ GRANT USAGE ON SCHEMA public TO :"app_role";
 
 
 GRANT SELECT, INSERT ON kea.storage_config TO :"app_role";
+GRANT SELECT, INSERT ON kea.storage_key TO :"app_role";
 
 GRANT SELECT, INSERT, UPDATE, DELETE
 ON kea.targets TO :"app_role";

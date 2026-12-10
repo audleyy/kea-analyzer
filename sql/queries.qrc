@@ -3,5 +3,11 @@
     <file alias="hasPassphrase.sql">queries/hasPassphrase.sql</file>
     <file alias="createPassphrase.sql">queries/createPassphrase.sql</file>
     <file alias="verifyPassphrase.sql">queries/verifyPassphrase.sql</file>
+    <file alias="createStorageKey.sql">queries/createStorageKey.sql</file>
+    <file alias="loadStorageKey.sql">queries/loadStorageKey.sql</file>
+    <file alias="addTarget.sql">queries/addTarget.sql</file>
+    <file alias="loadTargets.sql">queries/loadTargets.sql</file>
+    <file alias="updateTarget.sql">queries/updateTarget.sql</file>
+    <file alias="deleteTarget.sql">queries/deleteTarget.sql</file>
   </qresource>
 </RCC>

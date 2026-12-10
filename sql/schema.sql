@@ -9,6 +9,12 @@ CREATE TABLE IF NOT EXISTS kea.storage_config (
 );
 
 
+CREATE TABLE IF NOT EXISTS kea.storage_key (
+  id INTEGER PRIMARY KEY REFERENCES kea.storage_config(id) CHECK (id = 1),
+  encrypted_key BYTEA NOT NULL
+);
+
+
 CREATE TABLE IF NOT EXISTS kea.targets (
   id SERIAL PRIMARY KEY,
   name BYTEA NOT NULL,

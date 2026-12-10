@@ -62,24 +62,29 @@ void UnlockDialog::submit() {
   ui.confirmEdit->clear();
 
   try {
-    bool success;
-
-    if (creating) {
-      success = storage.createPassphrase(password.toStdString());
-    } else {
-      success = storage.verifyPassphrase(password.toStdString());
+    if (creating && !storage.createPassphrase(password.toStdString())) {
+      QMessageBox::warning(this, "Ошибка", "Не удалось создать мастер-пароль");
+      reject();
+      return;
     }
 
-    if (success) {
+    if (storage.unlock(password.toStdString())) {
       accept();
-    } else {
-      QMessageBox::warning(this, "Ошибка", "Не удалось создать или проверить мастер-пароль");
-
-      ui.passwordEdit->setFocus();
+      return;
     }
+
+    QMessageBox::warning(this, "Ошибка", "Не удалось разблокировать хранилище");
+
+    if (creating) reject();
+    else ui.passwordEdit->setFocus();
+
   } catch (const SqlError& error) {
     QMessageBox::critical(this, "Ошибка PostgreSQL", "SQLSTATE: " + QString::fromStdString(error.getState()));
+
+    if (creating) reject();
   } catch (const exception&) {
     QMessageBox::critical(this, "Ошибка", "Не удалось выполнить операцию с хранилищем");
+
+    if (creating) reject();
   }
 }
