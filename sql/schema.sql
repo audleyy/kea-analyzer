@@ -66,3 +66,20 @@ CREATE TABLE IF NOT EXISTS kea.findings (
   title BYTEA NOT NULL,
   evidence BYTEA NOT NULL
 );
+
+-- Дополнительные поля истории для уже созданных баз данных.
+ALTER TABLE kea.scans
+  ADD COLUMN IF NOT EXISTS delay INTEGER NOT NULL DEFAULT 300 CHECK (delay BETWEEN 250 AND 5000),
+  ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS active_requests INTEGER NOT NULL DEFAULT 0 CHECK (active_requests >= 0),
+  ADD COLUMN IF NOT EXISTS scan_error BYTEA;
+
+ALTER TABLE kea.responses
+  ADD COLUMN IF NOT EXISTS depth INTEGER NOT NULL DEFAULT 0 CHECK (depth BETWEEN 0 AND 5),
+  ADD COLUMN IF NOT EXISTS encrypted_content_type BYTEA;
+
+ALTER TABLE kea.findings
+  ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT 'Пассивный';
+
+CREATE INDEX IF NOT EXISTS responses_scan_id_idx ON kea.responses (scan_id);
+CREATE INDEX IF NOT EXISTS findings_response_id_idx ON kea.findings (response_id);

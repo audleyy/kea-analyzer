@@ -18,8 +18,7 @@ ScanReport ScanEngine::scan(const string& url, const ScanSettings& settings, Sca
   ScanReport report;
   progress.resetCounts();
 
-  if (settings.depth < 0 || settings.depth > 5 || settings.timeout < 1 || settings.timeout > 60 ||
-      settings.maxPages < 1 || settings.maxPages > 50 || settings.delay < 250 || settings.delay > 5000) {
+  if (settings.depth < 0 || settings.depth > 5 || settings.timeout < 1 || settings.timeout > 60 || settings.maxPages < 1 || settings.maxPages > 50 || settings.delay < 250 || settings.delay > 5000) {
     report.error = "Некорректные параметры сканирования";
     return report;
   }

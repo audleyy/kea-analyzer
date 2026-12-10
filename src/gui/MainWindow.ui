@@ -185,6 +185,11 @@
                     </widget>
                   </item>
                   <item>
+                    <widget class="QPushButton" name="historyButton">
+                      <property name="text"><string>История</string></property>
+                    </widget>
+                  </item>
+                  <item>
                     <widget class="QProgressBar" name="scanProgress">
                       <property name="maximum"><number>1</number></property>
                       <property name="value"><number>0</number></property>
@@ -293,6 +298,7 @@
     <tabstop>activeCheck</tabstop>
     <tabstop>scanButton</tabstop>
     <tabstop>cancelButton</tabstop>
+    <tabstop>historyButton</tabstop>
     <tabstop>pageSelect</tabstop>
     <tabstop>tabs</tabstop>
     <tabstop>findingTable</tabstop>

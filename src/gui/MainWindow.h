@@ -22,6 +22,9 @@ private:
   Ui::MainWindow ui;
   ScanProgress progress;
   ScanReport report;
+  Target scanTarget;
+  ScanSettings scanSettings;
+  string scanStartedAt;
   QFutureWatcher<ScanReport> watcher;
   QTimer progressTimer;
   bool scanning = false;
@@ -35,6 +38,8 @@ private:
   void selectTarget();
   void startScan();
   void finishScan();
+  void openHistory();
+  void showReport(const QString& prefix = QString());
   void cancelScan();
   void updateProgress();
   void showPage(int index);

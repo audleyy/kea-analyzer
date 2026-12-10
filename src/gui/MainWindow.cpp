@@ -1,7 +1,9 @@
 #include "MainWindow.h"
+#include "HistoryDialog.h"
 #include "core/ScanEngine.h"
 
 #include <QHeaderView>
+#include <QDateTime>
 #include <QMessageBox>
 #include <QUrl>
 #include <QCloseEvent>
@@ -28,6 +30,7 @@ MainWindow::MainWindow(Storage& storage) : storage(storage) {
   connect(ui.deleteButton, &QPushButton::clicked, this, &MainWindow::deleteTarget);
   connect(ui.targetTable, &QTableWidget::itemSelectionChanged, this, &MainWindow::selectTarget);
   connect(ui.scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
+  connect(ui.historyButton, &QPushButton::clicked, this, &MainWindow::openHistory);
   connect(ui.cancelButton, &QPushButton::clicked, this, &MainWindow::cancelScan);
   connect(ui.pageSelect, &QComboBox::currentIndexChanged, this, &MainWindow::showPage);
   connect(&progressTimer, &QTimer::timeout, this, &MainWindow::updateProgress);
@@ -188,6 +191,7 @@ void MainWindow::setScanning(bool active) {
   ui.pageSelect->setEnabled(!active && !report.pages.isEmpty());
   ui.permissionCheck->setEnabled(!active);
   ui.scanButton->setEnabled(!active);
+  ui.historyButton->setEnabled(!active);
 }
 
 void MainWindow::startScan() {
@@ -215,6 +219,10 @@ void MainWindow::startScan() {
 
   if (settings.active && QMessageBox::question(this, "Активная проверка",
       "Будут отправлены дополнительные запросы к исходному URL. Проверки параметров выполняются только на локальном тестовом адресе") != QMessageBox::Yes) return;
+
+  scanTarget = targets.get(row);
+  scanSettings = settings;
+  scanStartedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString();
 
   progress.reset();
   report = ScanReport{};
@@ -267,25 +275,52 @@ void MainWindow::finishScan() {
 
   try {
     report = watcher.result();
-  } catch (const exception& error) {
-    ui.resultLabel->setText("Ошибка: " + QString::fromUtf8(error.what()));
-    statusBar()->showMessage("Проверка завершилась с ошибкой");
-    return;
   } catch (...) {
-    ui.resultLabel->setText("Неизвестная ошибка проверки");
-    statusBar()->showMessage("Проверка завершилась с ошибкой");
-    return;
+    report = ScanReport{};
+    report.error = "Проверка завершилась с ошибкой";
   }
 
-  if (!report.error.empty()) {
-    ui.resultLabel->setText(QString::fromStdString(report.error));
-    statusBar()->showMessage("Проверка не выполнена");
-    return;
-  }
+  showReport();
 
+  try {
+    int id = storage.saveScan(scanTarget, scanSettings, report, scanStartedAt);
+    statusBar()->showMessage("Результат сохранен | Проверка #" + QString::number(id));
+  } catch (const exception& error) {
+    statusBar()->showMessage("Результат не сохранен в историю");
+    QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
+  }
+}
+
+void MainWindow::openHistory() {
+  if (scanning) return;
+
+  try {
+    Array<ScanRecord> records = storage.loadHistory();
+    HistoryDialog dialog(records, this);
+
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    int id = dialog.getSelectedId();
+    report = storage.loadScan(id);
+    showReport("История #" + QString::number(id) + " | ");
+
+    int count = report.pages.length();
+    ui.scanProgress->setRange(0, count > 0 ? count : 1);
+    ui.scanProgress->setValue(count);
+    statusBar()->showMessage("Загружена проверка #" + QString::number(id));
+  } catch (const exception& error) {
+    QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
+  }
+}
+
+void MainWindow::showReport(const QString& prefix) {
   int findings = 0;
   int errors = 0;
   ui.pageSelect->blockSignals(true);
+  ui.pageSelect->clear();
+  ui.findingTable->setRowCount(0);
+  ui.responseView->clear();
+  ui.bodyView->clear();
 
   for (size_t i = 0; i < report.pages.length(); i++) {
     const ScanResult& page = report.pages.get(i);
@@ -305,15 +340,18 @@ void MainWindow::finishScan() {
   ui.pageSelect->blockSignals(false);
   ui.pageSelect->setEnabled(!report.pages.isEmpty());
 
-  QString summary = report.cancelled ? "Сканирование отменено" : "Сканирование завершено";
+  QString summary = prefix;
+
+  if (!report.error.empty()) summary += "Ошибка: " + QString::fromStdString(report.error);
+  else if (report.cancelled) summary += "Сканирование отменено";
+  else summary += "Сканирование завершено";
   summary += " | Страниц: " + QString::number(ui.pageSelect->count()) +
     " | Признаков: " + QString::number(findings) + " | Ошибок: " + QString::number(errors) +
     " | Активных запросов: " + QString::number(report.activeRequests);
 
-  if (!report.cancelled && findings == 0) summary += " | Отсутствие признаков не гарантирует безопасность";
+  if (report.error.empty() && !report.cancelled && findings == 0) summary += " | Отсутствие признаков не гарантирует безопасность";
 
   ui.resultLabel->setText(summary);
-  statusBar()->showMessage(report.cancelled ? "Проверка отменена" : "Проверка завершена");
 
   showPage(ui.pageSelect->currentIndex());
 }

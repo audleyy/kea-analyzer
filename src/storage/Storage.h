@@ -7,6 +7,8 @@
 #include <string>
 #include "array.h"
 #include "models/Target.h"
+#include "models/ScanRecord.h"
+#include "models/ScanResult.h"
 
 using namespace std;
 
@@ -34,6 +36,23 @@ private:
 
   PGresult* executeQuery(const string& fileName, int count = 0, const char* const* params = nullptr) const;
 
+  void executeCommand(const string& fileName, int count = 0, const char* const* params = nullptr) const;
+  int insertRow(const string& fileName, int count, const char* const* params) const;
+
+  string toHex(const string& value) const;
+  string fromHex(const string& value) const;
+  int hexDigit(char ch) const;
+
+  string packHeaders(const Array<HttpHeader>& headers) const;
+  Array<HttpHeader> unpackHeaders(const string& value) const;
+  string readField(const string& value, size_t& pos) const;
+
+  int saveScanRecord(const Target& target, const ScanSettings& settings, const ScanReport& report, const string& startedAt);
+  int saveResponse(int scanId, const ScanResult& page);
+  void saveFinding(int responseId, const Finding& finding);
+  Array<Finding> loadFindings(int responseId) const;
+  Array<ScanResult> loadResponses(int scanId) const;
+
 public:
   explicit Storage(const string& connectionInfo);
   ~Storage();
@@ -55,6 +74,10 @@ public:
   Array<Target> loadTargets() const;
   void updateTarget(const Target& target);
   void deleteTarget(int id);
+
+  int saveScan(const Target& target, const ScanSettings& settings, const ScanReport& report, const string& startedAt);
+  Array<ScanRecord> loadHistory() const;
+  ScanReport loadScan(int scanId) const;
 };
 
 #endif

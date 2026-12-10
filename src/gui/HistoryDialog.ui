@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>HistoryDialog</class>
+ <widget class="QDialog" name="HistoryDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1000</width><height>480</height></rect></property>
+  <property name="windowTitle"><string>История проверок</string></property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QLabel" name="infoLabel">
+     <property name="text"><string>Последние 200 проверок. Выберите одну для просмотра или две для сравнения (Ctrl).</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTableWidget" name="historyTable">
+     <property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property>
+     <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
+     <property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property>
+     <column><property name="text"><string>ID</string></property></column>
+     <column><property name="text"><string>Цель</string></property></column>
+     <column><property name="text"><string>URL</string></property></column>
+     <column><property name="text"><string>Начало (UTC)</string></property></column>
+     <column><property name="text"><string>Статус</string></property></column>
+     <column><property name="text"><string>Страниц</string></property></column>
+     <column><property name="text"><string>Признаков</string></property></column>
+     <column><property name="text"><string>Активных запросов</string></property></column>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonsLayout">
+     <item><widget class="QPushButton" name="openButton"><property name="text"><string>Открыть</string></property></widget></item>
+     <item><widget class="QPushButton" name="compareButton"><property name="text"><string>Сравнить</string></property></widget></item>
+     <item><spacer name="horizontalSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+     <item><widget class="QPushButton" name="closeButton"><property name="text"><string>Закрыть</string></property></widget></item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

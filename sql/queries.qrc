@@ -9,5 +9,15 @@
     <file alias="loadTargets.sql">queries/loadTargets.sql</file>
     <file alias="updateTarget.sql">queries/updateTarget.sql</file>
     <file alias="deleteTarget.sql">queries/deleteTarget.sql</file>
+    <file alias="beginTransaction.sql">queries/beginTransaction.sql</file>
+    <file alias="commitTransaction.sql">queries/commitTransaction.sql</file>
+    <file alias="rollbackTransaction.sql">queries/rollbackTransaction.sql</file>
+    <file alias="addScan.sql">queries/addScan.sql</file>
+    <file alias="addResponse.sql">queries/addResponse.sql</file>
+    <file alias="addFinding.sql">queries/addFinding.sql</file>
+    <file alias="loadHistory.sql">queries/loadHistory.sql</file>
+    <file alias="loadScan.sql">queries/loadScan.sql</file>
+    <file alias="loadResponses.sql">queries/loadResponses.sql</file>
+    <file alias="loadFindings.sql">queries/loadFindings.sql</file>
   </qresource>
 </RCC>

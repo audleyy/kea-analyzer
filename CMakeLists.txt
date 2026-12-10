@@ -17,6 +17,10 @@ add_executable(kea
   src/gui/MainWindow.h
   src/gui/MainWindow.ui
 
+  src/gui/HistoryDialog.cpp
+  src/gui/HistoryDialog.h
+  src/gui/HistoryDialog.ui
+
   src/gui/UnlockDialog.cpp
   src/gui/UnlockDialog.h
   src/gui/UnlockDialog.ui
@@ -28,6 +32,7 @@ add_executable(kea
   src/core/Crawler.cpp
   resources/resources.qrc
   src/storage/Storage.cpp
+  src/storage/StorageHistory.cpp
   sql/queries.qrc
 )
 
