@@ -33,6 +33,8 @@ add_executable(kea
   resources/resources.qrc
   src/storage/Storage.cpp
   src/storage/StorageHistory.cpp
+  src/report/ReportExporter.cpp
+  src/report/ReportFile.cpp
   sql/queries.qrc
 )
 

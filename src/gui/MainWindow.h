@@ -7,6 +7,7 @@
 #include "ui_MainWindow.h"
 #include "array.h"
 #include "models/Target.h"
+#include "models/ScanRecord.h"
 #include "models/ScanResult.h"
 #include "models/ScanSettings.h"
 #include "storage/Storage.h"
@@ -22,9 +23,8 @@ private:
   Ui::MainWindow ui;
   ScanProgress progress;
   ScanReport report;
-  Target scanTarget;
-  ScanSettings scanSettings;
-  string scanStartedAt;
+  ScanRecord scanRecord;
+  bool reportReady = false;
   QFutureWatcher<ScanReport> watcher;
   QTimer progressTimer;
   bool scanning = false;
@@ -39,6 +39,7 @@ private:
   void startScan();
   void finishScan();
   void openHistory();
+  void exportReport();
   void showReport(const QString& prefix = QString());
   void cancelScan();
   void updateProgress();

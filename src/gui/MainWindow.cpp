@@ -1,9 +1,13 @@
 #include "MainWindow.h"
 #include "HistoryDialog.h"
+#include "report/ReportExporter.h"
+#include "report/ReportFile.h"
 #include "core/ScanEngine.h"
 
 #include <QHeaderView>
 #include <QDateTime>
+#include <QFileDialog>
+#include <QStringList>
 #include <QMessageBox>
 #include <QUrl>
 #include <QCloseEvent>
@@ -30,6 +34,7 @@ MainWindow::MainWindow(Storage& storage) : storage(storage) {
   connect(ui.deleteButton, &QPushButton::clicked, this, &MainWindow::deleteTarget);
   connect(ui.targetTable, &QTableWidget::itemSelectionChanged, this, &MainWindow::selectTarget);
   connect(ui.scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
+  connect(ui.exportButton, &QPushButton::clicked, this, &MainWindow::exportReport);
   connect(ui.historyButton, &QPushButton::clicked, this, &MainWindow::openHistory);
   connect(ui.cancelButton, &QPushButton::clicked, this, &MainWindow::cancelScan);
   connect(ui.pageSelect, &QComboBox::currentIndexChanged, this, &MainWindow::showPage);
@@ -192,6 +197,7 @@ void MainWindow::setScanning(bool active) {
   ui.permissionCheck->setEnabled(!active);
   ui.scanButton->setEnabled(!active);
   ui.historyButton->setEnabled(!active);
+  ui.exportButton->setEnabled(!active && reportReady);
 }
 
 void MainWindow::startScan() {
@@ -220,9 +226,11 @@ void MainWindow::startScan() {
   if (settings.active && QMessageBox::question(this, "Активная проверка",
       "Будут отправлены дополнительные запросы к исходному URL. Проверки параметров выполняются только на локальном тестовом адресе") != QMessageBox::Yes) return;
 
-  scanTarget = targets.get(row);
-  scanSettings = settings;
-  scanStartedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString();
+  scanRecord = ScanRecord{};
+  scanRecord.target = targets.get(row);
+  scanRecord.settings = settings;
+  scanRecord.startedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString();
+  reportReady = false;
 
   progress.reset();
   report = ScanReport{};
@@ -280,11 +288,12 @@ void MainWindow::finishScan() {
     report.error = "Проверка завершилась с ошибкой";
   }
 
+  scanRecord.finishedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString();
   showReport();
 
   try {
-    int id = storage.saveScan(scanTarget, scanSettings, report, scanStartedAt);
-    statusBar()->showMessage("Результат сохранен | Проверка #" + QString::number(id));
+    scanRecord.id = storage.saveScan(scanRecord.target, scanRecord.settings, report, scanRecord.startedAt);
+    statusBar()->showMessage("Результат сохранен | Проверка #" + QString::number(scanRecord.id));
   } catch (const exception& error) {
     statusBar()->showMessage("Результат не сохранен в историю");
     QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
@@ -301,19 +310,66 @@ void MainWindow::openHistory() {
     if (dialog.exec() != QDialog::Accepted) return;
 
     int id = dialog.getSelectedId();
-    report = storage.loadScan(id);
-    showReport("История #" + QString::number(id) + " | ");
+    for (size_t i = 0; i < records.length(); i++) {
+      if (records.get(i).id != id) continue;
 
-    int count = report.pages.length();
-    ui.scanProgress->setRange(0, count > 0 ? count : 1);
-    ui.scanProgress->setValue(count);
-    statusBar()->showMessage("Загружена проверка #" + QString::number(id));
+      report = storage.loadScan(id);
+      scanRecord = records.get(i);
+      showReport("История #" + QString::number(id) + " | ");
+
+      int count = report.pages.length();
+      ui.scanProgress->setRange(0, count > 0 ? count : 1);
+      ui.scanProgress->setValue(count);
+      statusBar()->showMessage("Загружена проверка #" + QString::number(id));
+
+      return;
+    }
+
+    throw runtime_error("Проверка не найдена");
   } catch (const exception& error) {
     QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
   }
 }
 
+void MainWindow::exportReport() {
+  if (scanning || !reportReady) return;
+
+  if (QMessageBox::warning(this, "Экспорт отчета",
+      "Отчет будет сохранен вне защищенного хранилища без шифрования. "
+      "Не передавайте его посторонним. Продолжить?",
+      QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+
+  QFileDialog dialog(this, "Сохранить отчет");
+  dialog.setOption(QFileDialog::DontUseNativeDialog);
+  dialog.setAcceptMode(QFileDialog::AcceptSave);
+  dialog.setNameFilters({"HTML (*.html)", "PDF (*.pdf)"});
+  dialog.setDefaultSuffix("html");
+  dialog.selectFile("kea-report");
+
+  connect(&dialog, &QFileDialog::filterSelected, &dialog, [&dialog](const QString& filter) {
+    dialog.setDefaultSuffix(filter.startsWith("PDF") ? "pdf" : "html");
+  });
+
+  if (dialog.exec() != QDialog::Accepted) return;
+
+  QString path = dialog.selectedFiles().value(0);
+  if (path.isEmpty()) return;
+
+  try {
+    ReportExporter exporter;
+    ReportFile file;
+
+    file.save(path, exporter.toHtml(scanRecord, report));
+    statusBar()->showMessage("Отчет сохранен");
+  } catch (const exception& error) {
+    QMessageBox::warning(this, "Ошибка экспорта", QString::fromUtf8(error.what()));
+  }
+}
+
 void MainWindow::showReport(const QString& prefix) {
+  reportReady = true;
+  ui.exportButton->setEnabled(!scanning);
+
   int findings = 0;
   int errors = 0;
   ui.pageSelect->blockSignals(true);
