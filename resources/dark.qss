@@ -53,3 +53,44 @@ QTabBar::tab { background: #171717; border: 1px solid #383838; padding: 8px 14px
 QTabBar::tab:selected { background: #303030; }
 QStatusBar { background: #171717; color: #bcbcbc; }
 QToolTip { background: #202020; color: #e0e0e0; border: 1px solid #505050; }
+
+QTabWidget#mainTabs::pane {
+  border: 0;
+}
+QTabWidget#mainTabs > QTabBar::tab {
+  min-width: 130px;
+  padding: 12px 18px;
+  margin-right: 4px;
+  border-bottom: 2px solid transparent;
+}
+QTabWidget#mainTabs > QTabBar::tab:selected {
+  background: #222222;
+  border-bottom: 2px solid #a6a6a6;
+}
+QTabBar::tab:disabled {
+  color: #777777;
+}
+QLabel#selectedTargetLabel, QLabel#scanStateLabel {
+  padding: 6px;
+}
+QPushButton#scanButton, QPushButton#goToScanButton {
+  background: #343434;
+  border-color: #777777;
+}
+QPushButton#scanButton:hover, QPushButton#goToScanButton:hover {
+  background: #454545;
+}
+QPushButton#scanButton:disabled, QPushButton#goToScanButton:disabled {
+  color: #777777;
+  background: #141414;
+  border-color: #292929;
+}
+QProgressBar {
+  background: #161616;
+  border: 1px solid #383838;
+  text-align: center;
+  min-height: 22px;
+}
+QProgressBar::chunk {
+  background: #4a6460;
+}

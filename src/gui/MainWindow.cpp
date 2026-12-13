@@ -22,7 +22,10 @@ MainWindow::MainWindow(Storage& storage) : storage(storage) {
   ui.targetTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
   ui.targetTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
   ui.targetTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-  ui.findingTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+  ui.findingTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+  ui.findingTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+  ui.findingTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+  ui.findingTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
 
   targets = storage.loadTargets();
   refreshTargets();
@@ -33,6 +36,12 @@ MainWindow::MainWindow(Storage& storage) : storage(storage) {
   connect(ui.editButton, &QPushButton::clicked, this, &MainWindow::editTarget);
   connect(ui.deleteButton, &QPushButton::clicked, this, &MainWindow::deleteTarget);
   connect(ui.targetTable, &QTableWidget::itemSelectionChanged, this, &MainWindow::selectTarget);
+  connect(ui.goToScanButton, &QPushButton::clicked, this, [this]() {
+    ui.mainTabs->setCurrentWidget(ui.scanTab);
+  });
+  connect(ui.targetTable, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
+    if (!scanning && selectedRow() >= 0) ui.mainTabs->setCurrentWidget(ui.scanTab);
+  });
   connect(ui.scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
   connect(ui.exportButton, &QPushButton::clicked, this, &MainWindow::exportReport);
   connect(ui.historyButton, &QPushButton::clicked, this, &MainWindow::openHistory);
@@ -173,15 +182,24 @@ void MainWindow::selectTarget() {
 
   int row = selectedRow();
 
-  if (row < 0 || row >= ui.targetTable->rowCount()) return;
+  bool selected = row >= 0 && row < ui.targetTable->rowCount();
+  ui.goToScanButton->setEnabled(selected && !scanning);
 
-  ui.nameInput->setText(QString::fromStdString(targets.get(row).name));
-  ui.urlInput->setText(QString::fromStdString(targets.get(row).url));
+  if (!selected) {
+    ui.selectedTargetLabel->setText("Выберите цель на вкладке «Цели».");
+    return;
+  }
+
+  const Target& target = targets.get(row);
+  ui.nameInput->setText(QString::fromStdString(target.name));
+  ui.urlInput->setText(QString::fromStdString(target.url));
+  ui.selectedTargetLabel->setText(QString::fromStdString(target.name + "\n" + target.url));
 }
 
 void MainWindow::setScanning(bool active) {
   scanning = active;
   ui.targetTable->setEnabled(!active);
+  ui.goToScanButton->setEnabled(!active && selectedRow() >= 0);
   ui.nameInput->setEnabled(!active);
   ui.urlInput->setEnabled(!active);
   ui.addButton->setEnabled(!active);
@@ -196,6 +214,8 @@ void MainWindow::setScanning(bool active) {
   ui.pageSelect->setEnabled(!active && !report.pages.isEmpty());
   ui.permissionCheck->setEnabled(!active);
   ui.scanButton->setEnabled(!active);
+  ui.mainTabs->setTabEnabled(ui.mainTabs->indexOf(ui.targetsTab), !active);
+  ui.mainTabs->setTabEnabled(ui.mainTabs->indexOf(ui.resultsTab), !active);
   ui.historyButton->setEnabled(!active);
   ui.exportButton->setEnabled(!active && reportReady);
 }
@@ -224,7 +244,7 @@ void MainWindow::startScan() {
   settings.active = ui.activeCheck->isChecked();
 
   if (settings.active && QMessageBox::question(this, "Активная проверка",
-      "Будут отправлены дополнительные запросы к исходному URL. Проверки параметров выполняются только на локальном тестовом адресе") != QMessageBox::Yes) return;
+      "Будут отправлены дополнительные запросы к исходному URL. Проверки SQL и XSS выполняются только на локальном стенде. Продолжить?") != QMessageBox::Yes) return;
 
   scanRecord = ScanRecord{};
   scanRecord.target = targets.get(row);
@@ -234,7 +254,9 @@ void MainWindow::startScan() {
 
   progress.reset();
   report = ScanReport{};
+  ui.mainTabs->setCurrentWidget(ui.scanTab);
   setScanning(true);
+  ui.scanStateLabel->setText("Сканирование началось");
 
   ui.permissionCheck->setChecked(false);
   ui.activeCheck->setChecked(false);
@@ -259,6 +281,7 @@ void MainWindow::cancelScan() {
 
   progress.cancel();
   ui.cancelButton->setEnabled(false);
+  ui.scanStateLabel->setText("Остановка сканирования...");
   statusBar()->showMessage("Остановка сканирования...");
 }
 
@@ -270,9 +293,12 @@ void MainWindow::updateProgress() {
   ui.scanProgress->setValue(completed);
 
   if (scanning && !progress.isCancelled()) {
-    statusBar()->showMessage("Проверено: " + QString::number(completed) +
+    QString message = "Проверено: " + QString::number(completed) +
       " | В очереди: " + QString::number(scheduled - completed) +
-      " | Активных запросов: " + QString::number(probes));
+      " | Активных запросов: " + QString::number(probes);
+
+    ui.scanStateLabel->setText(message);
+    statusBar()->showMessage(message);
   }
 }
 
@@ -287,6 +313,10 @@ void MainWindow::finishScan() {
     report = ScanReport{};
     report.error = "Проверка завершилась с ошибкой";
   }
+
+  if (!report.error.empty()) ui.scanStateLabel->setText("Проверка завершилась с ошибкой");
+  else if (report.cancelled) ui.scanStateLabel->setText("Проверка отменена");
+  else ui.scanStateLabel->setText("Проверка завершена");
 
   scanRecord.finishedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString();
   showReport();
@@ -317,9 +347,6 @@ void MainWindow::openHistory() {
       scanRecord = records.get(i);
       showReport("История #" + QString::number(id) + " | ");
 
-      int count = report.pages.length();
-      ui.scanProgress->setRange(0, count > 0 ? count : 1);
-      ui.scanProgress->setValue(count);
       statusBar()->showMessage("Загружена проверка #" + QString::number(id));
 
       return;
@@ -410,6 +437,7 @@ void MainWindow::showReport(const QString& prefix) {
   ui.resultLabel->setText(summary);
 
   showPage(ui.pageSelect->currentIndex());
+  ui.mainTabs->setCurrentWidget(ui.resultsTab);
 }
 
 void MainWindow::showPage(int index) {

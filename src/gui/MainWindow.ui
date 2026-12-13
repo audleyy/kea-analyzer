@@ -1,284 +1,675 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
   <class>MainWindow</class>
   <widget class="QMainWindow" name="MainWindow">
     <property name="geometry">
-      <rect><x>0</x><y>0</y><width>1000</width><height>700</height></rect>
+      <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1000</width>
+        <height>700</height>
+      </rect>
     </property>
     <property name="minimumSize">
-      <size><width>720</width><height>520</height></size>
+      <size>
+        <width>720</width>
+        <height>520</height>
+      </size>
     </property>
-    <property name="windowTitle"><string>Kea Analyzer</string></property>
+    <property name="windowTitle">
+      <string>Kea Analyzer</string>
+    </property>
     <widget class="QWidget" name="centralWidget">
-      <layout class="QVBoxLayout" name="mainLayout" stretch="0,1,0,0,0,2">
-        <property name="spacing"><number>12</number></property>
-        <property name="leftMargin"><number>16</number></property>
-        <property name="topMargin"><number>16</number></property>
-        <property name="rightMargin"><number>16</number></property>
-        <property name="bottomMargin"><number>12</number></property>
+      <layout class="QVBoxLayout" name="mainLayout" stretch="0,1">
+        <property name="spacing">
+          <number>12</number>
+        </property>
+        <property name="leftMargin">
+          <number>16</number>
+        </property>
+        <property name="topMargin">
+          <number>16</number>
+        </property>
+        <property name="rightMargin">
+          <number>16</number>
+        </property>
+        <property name="bottomMargin">
+          <number>12</number>
+        </property>
         <item>
-          <widget class="QLabel" name="title">
-            <property name="text"><string>KEA ANALYZER</string></property>
-          </widget>
-        </item>
-        <item>
-          <widget class="QGroupBox" name="targetBox">
-            <property name="title"><string>Цели анализа</string></property>
-            <layout class="QVBoxLayout" name="targetLayout">
-              <item>
-                <layout class="QFormLayout" name="targetForm">
-                  <item row="0" column="0">
-                    <widget class="QLabel" name="nameLabel">
-                      <property name="text"><string>Название:</string></property>
-                      <property name="buddy"><cstring>nameInput</cstring></property>
-                    </widget>
-                  </item>
-                  <item row="0" column="1">
-                    <widget class="QLineEdit" name="nameInput">
-                      <property name="placeholderText"><string>Например, Juice Shop</string></property>
-                    </widget>
-                  </item>
-                  <item row="1" column="0">
-                    <widget class="QLabel" name="urlLabel">
-                      <property name="text"><string>URL:</string></property>
-                      <property name="buddy"><cstring>urlInput</cstring></property>
-                    </widget>
-                  </item>
-                  <item row="1" column="1">
-                    <widget class="QLineEdit" name="urlInput">
-                      <property name="placeholderText"><string>http://localhost:3000</string></property>
-                    </widget>
-                  </item>
-                </layout>
-              </item>
-              <item>
-                <layout class="QHBoxLayout" name="targetButtonsLayout">
-                  <item>
-                    <widget class="QPushButton" name="addButton">
-                      <property name="text"><string>Добавить</string></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QPushButton" name="editButton">
-                      <property name="text"><string>Сохранить изменения</string></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QPushButton" name="deleteButton">
-                      <property name="text"><string>Удалить</string></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <spacer name="targetButtonsSpacer">
-                      <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                      <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
-                    </spacer>
-                  </item>
-                </layout>
-              </item>
-              <item>
-                <widget class="QTableWidget" name="targetTable">
-                  <property name="minimumSize"><size><width>0</width><height>100</height></size></property>
-                  <property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property>
-                  <property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
-                  <property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property>
-                  <attribute name="verticalHeaderVisible"><bool>false</bool></attribute>
-                  <column><property name="text"><string>ID</string></property></column>
-                  <column><property name="text"><string>Название</string></property></column>
-                  <column><property name="text"><string>URL</string></property></column>
-                </widget>
-              </item>
-            </layout>
-          </widget>
-        </item>
-        <item>
-          <widget class="QGroupBox" name="scanBox">
-            <property name="title"><string>Параметры сканирования</string></property>
-            <layout class="QVBoxLayout" name="scanLayout">
-              <item>
-                <layout class="QHBoxLayout" name="settingsLayout">
-                  <item>
-                    <widget class="QLabel" name="timeoutLabel">
-                      <property name="text"><string>Тайм-аут, с:</string></property>
-                      <property name="buddy"><cstring>timeoutInput</cstring></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QSpinBox" name="timeoutInput">
-                      <property name="minimum"><number>1</number></property>
-                      <property name="maximum"><number>60</number></property>
-                      <property name="value"><number>10</number></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QLabel" name="depthLabel">
-                      <property name="text"><string>Глубина:</string></property>
-                      <property name="buddy"><cstring>depthInput</cstring></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QSpinBox" name="depthInput">
-                      <property name="minimum"><number>0</number></property>
-                      <property name="maximum"><number>5</number></property>
-                      <property name="value"><number>1</number></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QLabel" name="maxPagesLabel">
-                      <property name="text"><string>Макс. страниц:</string></property>
-                      <property name="buddy"><cstring>maxPagesInput</cstring></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QSpinBox" name="maxPagesInput">
-                      <property name="minimum"><number>1</number></property>
-                      <property name="maximum"><number>50</number></property>
-                      <property name="value"><number>20</number></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QLabel" name="delayLabel">
-                      <property name="text"><string>Пауза, мс:</string></property>
-                      <property name="buddy"><cstring>delayInput</cstring></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QSpinBox" name="delayInput">
-                      <property name="minimum"><number>250</number></property>
-                      <property name="maximum"><number>5000</number></property>
-                      <property name="singleStep"><number>50</number></property>
-                      <property name="value"><number>300</number></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <spacer name="settingsSpacer">
-                      <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                      <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
-                    </spacer>
-                  </item>
-                </layout>
-              </item>
-              <item>
-                <widget class="QCheckBox" name="permissionCheck">
-                  <property name="text"><string>У меня есть разрешение на проверку выбранной цели в пределах ее протокола, хоста и порта</string></property>
-                  <property name="checked"><bool>false</bool></property>
-                </widget>
-              </item>
-              <item>
-                <widget class="QCheckBox" name="activeCheck">
-                  <property name="text"><string>Включить активные проверки исходного URL</string></property>
-                  <property name="checked"><bool>false</bool></property>
-                  <property name="toolTip"><string>Дополнительные GET-запросы. Проверка параметров только на 127.0.0.1 или ::1.</string></property>
-                </widget>
-              </item>
-              <item>
-                <layout class="QHBoxLayout" name="scanButtonsLayout">
-                  <item>
-                    <widget class="QPushButton" name="scanButton">
-                      <property name="text"><string>Начать проверку</string></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QPushButton" name="cancelButton">
-                      <property name="text"><string>Отменить</string></property>
-                      <property name="enabled"><bool>false</bool></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QPushButton" name="historyButton">
-                      <property name="text"><string>История</string></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QPushButton" name="exportButton">
-                      <property name="text"><string>Экспорт отчета</string></property>
-                      <property name="enabled"><bool>false</bool></property>
-                    </widget>
-                  </item>
-                  <item>
-                    <widget class="QProgressBar" name="scanProgress">
-                      <property name="maximum"><number>1</number></property>
-                      <property name="value"><number>0</number></property>
-                      <property name="format"><string>%v / %m</string></property>
-                    </widget>
-                  </item>
-                </layout>
-              </item>
-            </layout>
-          </widget>
-        </item>
-        <item>
-          <widget class="QLabel" name="resultLabel">
-            <property name="text"><string>Результаты: проверка не выполнялась</string></property>
-            <property name="textFormat"><enum>Qt::PlainText</enum></property>
-            <property name="wordWrap"><bool>true</bool></property>
-          </widget>
-        </item>
-        <item>
-          <layout class="QHBoxLayout" name="pageLayout">
+          <layout class="QHBoxLayout" name="topLayout">
             <item>
-              <widget class="QLabel" name="pageLabel">
-                <property name="text"><string>Страница:</string></property>
-                <property name="buddy"><cstring>pageSelect</cstring></property>
+              <widget class="QLabel" name="title">
+                <property name="text">
+                  <string>KEA ANALYZER</string>
+                </property>
               </widget>
             </item>
             <item>
-              <widget class="QComboBox" name="pageSelect">
-                <property name="enabled"><bool>false</bool></property>
-                <property name="sizeAdjustPolicy"><enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum></property>
-                <property name="minimumContentsLength"><number>20</number></property>
+              <spacer name="topSpacer">
+                <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                  <size>
+                    <width>20</width>
+                    <height>20</height>
+                  </size>
+                </property>
+              </spacer>
+            </item>
+            <item>
+              <widget class="QPushButton" name="historyButton">
+                <property name="text">
+                  <string>История</string>
+                </property>
               </widget>
             </item>
           </layout>
         </item>
         <item>
-          <widget class="QTabWidget" name="tabs">
-            <property name="currentIndex"><number>0</number></property>
-            <widget class="QWidget" name="findingTab">
-              <attribute name="title"><string>Обнаруженные признаки</string></attribute>
-              <layout class="QVBoxLayout" name="findingLayout">
-                <property name="leftMargin"><number>0</number></property>
-                <property name="rightMargin"><number>0</number></property>
-                <property name="topMargin"><number>0</number></property>
-                <property name="bottomMargin"><number>0</number></property>
+          <widget class="QTabWidget" name="mainTabs">
+            <property name="currentIndex">
+              <number>0</number>
+            </property>
+            <widget class="QWidget" name="targetsTab">
+              <attribute name="title">
+                <string>Цели</string>
+              </attribute>
+              <layout class="QVBoxLayout" name="targetsPageLayout" stretch="1,0">
                 <item>
-                  <widget class="QTableWidget" name="findingTable">
-                    <property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property>
-                    <property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property>
-                    <property name="wordWrap"><bool>true</bool></property>
-                    <attribute name="verticalHeaderVisible"><bool>false</bool></attribute>
-                    <column><property name="text"><string>Категория</string></property></column>
-                    <column><property name="text"><string>Признак</string></property></column>
-                    <column><property name="text"><string>Основание</string></property></column>
-                    <column><property name="text"><string>Метод</string></property></column>
+                  <widget class="QGroupBox" name="targetBox">
+                    <property name="title">
+                      <string>Список и редактирование целей</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="targetLayout">
+                      <item>
+                        <layout class="QFormLayout" name="targetForm">
+                          <item row="0" column="0">
+                            <widget class="QLabel" name="nameLabel">
+                              <property name="text">
+                                <string>Название:</string>
+                              </property>
+                              <property name="buddy">
+                                <cstring>nameInput</cstring>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="0" column="1">
+                            <widget class="QLineEdit" name="nameInput">
+                              <property name="placeholderText">
+                                <string>Название веб-приложения</string>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="1" column="0">
+                            <widget class="QLabel" name="urlLabel">
+                              <property name="text">
+                                <string>URL:</string>
+                              </property>
+                              <property name="buddy">
+                                <cstring>urlInput</cstring>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="1" column="1">
+                            <widget class="QLineEdit" name="urlInput">
+                              <property name="placeholderText">
+                                <string>http://127.0.0.1:8080/search?q=test</string>
+                              </property>
+                            </widget>
+                          </item>
+                        </layout>
+                      </item>
+                      <item>
+                        <layout class="QHBoxLayout" name="targetButtonsLayout">
+                          <item>
+                            <widget class="QPushButton" name="addButton">
+                              <property name="text">
+                                <string>Добавить</string>
+                              </property>
+                            </widget>
+                          </item>
+                          <item>
+                            <widget class="QPushButton" name="editButton">
+                              <property name="text">
+                                <string>Сохранить изменения</string>
+                              </property>
+                            </widget>
+                          </item>
+                          <item>
+                            <widget class="QPushButton" name="deleteButton">
+                              <property name="text">
+                                <string>Удалить</string>
+                              </property>
+                            </widget>
+                          </item>
+                          <item>
+                            <spacer name="targetButtonsSpacer">
+                              <property name="orientation">
+                                <enum>Qt::Horizontal</enum>
+                              </property>
+                              <property name="sizeHint" stdset="0">
+                                <size>
+                                  <width>40</width>
+                                  <height>20</height>
+                                </size>
+                              </property>
+                            </spacer>
+                          </item>
+                        </layout>
+                      </item>
+                      <item>
+                        <widget class="QTableWidget" name="targetTable">
+                          <property name="minimumSize">
+                            <size>
+                              <width>0</width>
+                              <height>100</height>
+                            </size>
+                          </property>
+                          <property name="editTriggers">
+                            <set>QAbstractItemView::NoEditTriggers</set>
+                          </property>
+                          <property name="selectionMode">
+                            <enum>QAbstractItemView::SingleSelection</enum>
+                          </property>
+                          <property name="selectionBehavior">
+                            <enum>QAbstractItemView::SelectRows</enum>
+                          </property>
+                          <attribute name="verticalHeaderVisible">
+                            <bool>false</bool>
+                          </attribute>
+                          <column>
+                            <property name="text">
+                              <string>ID</string>
+                            </property>
+                          </column>
+                          <column>
+                            <property name="text">
+                              <string>Название</string>
+                            </property>
+                          </column>
+                          <column>
+                            <property name="text">
+                              <string>URL</string>
+                            </property>
+                          </column>
+                        </widget>
+                      </item>
+                    </layout>
                   </widget>
+                </item>
+                <item>
+                  <layout class="QHBoxLayout" name="targetNextLayout">
+                    <item>
+                      <spacer name="targetNextSpacer">
+                        <property name="orientation">
+                          <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                          <size>
+                            <width>20</width>
+                            <height>20</height>
+                          </size>
+                        </property>
+                      </spacer>
+                    </item>
+                    <item>
+                      <widget class="QPushButton" name="goToScanButton">
+                        <property name="text">
+                          <string>Настроить проверку →</string>
+                        </property>
+                        <property name="enabled">
+                          <bool>false</bool>
+                        </property>
+                      </widget>
+                    </item>
+                  </layout>
                 </item>
               </layout>
             </widget>
-            <widget class="QWidget" name="responseTab">
-              <attribute name="title"><string>HTTP-ответ</string></attribute>
-              <layout class="QVBoxLayout" name="responseLayout">
-                <property name="leftMargin"><number>0</number></property>
-                <property name="rightMargin"><number>0</number></property>
-                <property name="topMargin"><number>0</number></property>
-                <property name="bottomMargin"><number>0</number></property>
+            <widget class="QWidget" name="scanTab">
+              <attribute name="title">
+                <string>Сканирование</string>
+              </attribute>
+              <layout class="QVBoxLayout" name="scanPageLayout" stretch="0,0,0,1">
                 <item>
-                  <widget class="QPlainTextEdit" name="responseView">
-                    <property name="readOnly"><bool>true</bool></property>
+                  <widget class="QGroupBox" name="selectedTargetBox">
+                    <property name="title">
+                      <string>Выбранная цель</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="selectedTargetLayout">
+                      <item>
+                        <widget class="QLabel" name="selectedTargetLabel">
+                          <property name="text">
+                            <string>Выберите цель на вкладке «Цели».</string>
+                          </property>
+                          <property name="textFormat">
+                            <enum>Qt::PlainText</enum>
+                          </property>
+                          <property name="wordWrap">
+                            <bool>true</bool>
+                          </property>
+                        </widget>
+                      </item>
+                    </layout>
                   </widget>
+                </item>
+                <item>
+                  <widget class="QGroupBox" name="scanBox">
+                    <property name="title">
+                      <string>Параметры сканирования</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="scanLayout">
+                      <item>
+                        <layout class="QFormLayout" name="settingsForm">
+                          <property name="fieldGrowthPolicy">
+                            <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
+                          </property>
+                          <item row="0" column="0">
+                            <widget class="QLabel" name="timeoutLabel">
+                              <property name="text">
+                                <string>Тайм-аут, с:</string>
+                              </property>
+                              <property name="buddy">
+                                <cstring>timeoutInput</cstring>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="0" column="1">
+                            <widget class="QSpinBox" name="timeoutInput">
+                              <property name="minimum">
+                                <number>1</number>
+                              </property>
+                              <property name="maximum">
+                                <number>60</number>
+                              </property>
+                              <property name="value">
+                                <number>10</number>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="1" column="0">
+                            <widget class="QLabel" name="depthLabel">
+                              <property name="text">
+                                <string>Глубина:</string>
+                              </property>
+                              <property name="buddy">
+                                <cstring>depthInput</cstring>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="1" column="1">
+                            <widget class="QSpinBox" name="depthInput">
+                              <property name="minimum">
+                                <number>0</number>
+                              </property>
+                              <property name="maximum">
+                                <number>5</number>
+                              </property>
+                              <property name="value">
+                                <number>1</number>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="2" column="0">
+                            <widget class="QLabel" name="maxPagesLabel">
+                              <property name="text">
+                                <string>Макс. страниц:</string>
+                              </property>
+                              <property name="buddy">
+                                <cstring>maxPagesInput</cstring>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="2" column="1">
+                            <widget class="QSpinBox" name="maxPagesInput">
+                              <property name="minimum">
+                                <number>1</number>
+                              </property>
+                              <property name="maximum">
+                                <number>50</number>
+                              </property>
+                              <property name="value">
+                                <number>20</number>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="3" column="0">
+                            <widget class="QLabel" name="delayLabel">
+                              <property name="text">
+                                <string>Пауза, мс:</string>
+                              </property>
+                              <property name="buddy">
+                                <cstring>delayInput</cstring>
+                              </property>
+                            </widget>
+                          </item>
+                          <item row="3" column="1">
+                            <widget class="QSpinBox" name="delayInput">
+                              <property name="minimum">
+                                <number>250</number>
+                              </property>
+                              <property name="maximum">
+                                <number>5000</number>
+                              </property>
+                              <property name="singleStep">
+                                <number>50</number>
+                              </property>
+                              <property name="value">
+                                <number>300</number>
+                              </property>
+                            </widget>
+                          </item>
+                        </layout>
+                      </item>
+                      <item>
+                        <widget class="QCheckBox" name="permissionCheck">
+                          <property name="text">
+                            <string>Подтверждаю разрешение на проверку выбранной цели</string>
+                          </property>
+                          <property name="checked">
+                            <bool>false</bool>
+                          </property>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QCheckBox" name="activeCheck">
+                          <property name="text">
+                            <string>Включить активный анализ исходного URL</string>
+                          </property>
+                          <property name="checked">
+                            <bool>false</bool>
+                          </property>
+                          <property name="toolTip">
+                            <string>SQL и XSS: только локальный стенд (127.0.0.1 или ::1), до 4 поддерживаемых GET-параметров.</string>
+                          </property>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QLabel" name="activeHelpLabel">
+                          <property name="text">
+                            <string>SQL-инъекции и XSS проверяются только на локальном тестовом стенде. Результаты являются признаками и требуют подтверждения.</string>
+                          </property>
+                          <property name="textFormat">
+                            <enum>Qt::PlainText</enum>
+                          </property>
+                          <property name="wordWrap">
+                            <bool>true</bool>
+                          </property>
+                        </widget>
+                      </item>
+                    </layout>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QGroupBox" name="progressBox">
+                    <property name="title">
+                      <string>Ход проверки</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="progressLayout">
+                      <item>
+                        <widget class="QLabel" name="scanStateLabel">
+                          <property name="text">
+                            <string>Проверка не запущена</string>
+                          </property>
+                          <property name="textFormat">
+                            <enum>Qt::PlainText</enum>
+                          </property>
+                          <property name="wordWrap">
+                            <bool>true</bool>
+                          </property>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QProgressBar" name="scanProgress">
+                          <property name="maximum">
+                            <number>1</number>
+                          </property>
+                          <property name="value">
+                            <number>0</number>
+                          </property>
+                          <property name="format">
+                            <string>%v / %m</string>
+                          </property>
+                        </widget>
+                      </item>
+                      <item>
+                        <layout class="QHBoxLayout" name="scanActions">
+                          <item>
+                            <widget class="QPushButton" name="scanButton">
+                              <property name="text">
+                                <string>Начать проверку</string>
+                              </property>
+                            </widget>
+                          </item>
+                          <item>
+                            <widget class="QPushButton" name="cancelButton">
+                              <property name="text">
+                                <string>Отменить</string>
+                              </property>
+                              <property name="enabled">
+                                <bool>false</bool>
+                              </property>
+                            </widget>
+                          </item>
+                          <item>
+                            <spacer name="scanActionsSpacer">
+                              <property name="orientation">
+                                <enum>Qt::Horizontal</enum>
+                              </property>
+                              <property name="sizeHint" stdset="0">
+                                <size>
+                                  <width>20</width>
+                                  <height>20</height>
+                                </size>
+                              </property>
+                            </spacer>
+                          </item>
+                        </layout>
+                      </item>
+                    </layout>
+                  </widget>
+                </item>
+                <item>
+                  <spacer name="scanPageSpacer">
+                    <property name="orientation">
+                      <enum>Qt::Vertical</enum>
+                    </property>
+                    <property name="sizeHint" stdset="0">
+                      <size>
+                        <width>20</width>
+                        <height>20</height>
+                      </size>
+                    </property>
+                  </spacer>
                 </item>
               </layout>
             </widget>
-            <widget class="QWidget" name="bodyTab">
-              <attribute name="title"><string>Тело ответа</string></attribute>
-              <layout class="QVBoxLayout" name="bodyLayout">
-                <property name="leftMargin"><number>0</number></property>
-                <property name="rightMargin"><number>0</number></property>
-                <property name="topMargin"><number>0</number></property>
-                <property name="bottomMargin"><number>0</number></property>
+            <widget class="QWidget" name="resultsTab">
+              <attribute name="title">
+                <string>Результаты</string>
+              </attribute>
+              <layout class="QVBoxLayout" name="resultsPageLayout" stretch="0,0,0,1">
                 <item>
-                  <widget class="QPlainTextEdit" name="bodyView">
-                    <property name="readOnly"><bool>true</bool></property>
+                  <widget class="QLabel" name="resultLabel">
+                    <property name="text">
+                      <string>Результаты: проверка не выполнялась</string>
+                    </property>
+                    <property name="textFormat">
+                      <enum>Qt::PlainText</enum>
+                    </property>
+                    <property name="wordWrap">
+                      <bool>true</bool>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <layout class="QHBoxLayout" name="resultActions">
+                    <item>
+                      <spacer name="resultActionsSpacer">
+                        <property name="orientation">
+                          <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                          <size>
+                            <width>20</width>
+                            <height>20</height>
+                          </size>
+                        </property>
+                      </spacer>
+                    </item>
+                    <item>
+                      <widget class="QPushButton" name="exportButton">
+                        <property name="text">
+                          <string>Экспорт отчета</string>
+                        </property>
+                        <property name="enabled">
+                          <bool>false</bool>
+                        </property>
+                      </widget>
+                    </item>
+                  </layout>
+                </item>
+                <item>
+                  <layout class="QHBoxLayout" name="pageLayout">
+                    <item>
+                      <widget class="QLabel" name="pageLabel">
+                        <property name="text">
+                          <string>Страница:</string>
+                        </property>
+                        <property name="buddy">
+                          <cstring>pageSelect</cstring>
+                        </property>
+                      </widget>
+                    </item>
+                    <item>
+                      <widget class="QComboBox" name="pageSelect">
+                        <property name="enabled">
+                          <bool>false</bool>
+                        </property>
+                        <property name="sizeAdjustPolicy">
+                          <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+                        </property>
+                        <property name="minimumContentsLength">
+                          <number>20</number>
+                        </property>
+                      </widget>
+                    </item>
+                  </layout>
+                </item>
+                <item>
+                  <widget class="QTabWidget" name="tabs">
+                    <property name="currentIndex">
+                      <number>0</number>
+                    </property>
+                    <widget class="QWidget" name="findingTab">
+                      <attribute name="title">
+                        <string>Обнаруженные признаки</string>
+                      </attribute>
+                      <layout class="QVBoxLayout" name="findingLayout">
+                        <property name="leftMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="rightMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="topMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="bottomMargin">
+                          <number>0</number>
+                        </property>
+                        <item>
+                          <widget class="QTableWidget" name="findingTable">
+                            <property name="editTriggers">
+                              <set>QAbstractItemView::NoEditTriggers</set>
+                            </property>
+                            <property name="selectionBehavior">
+                              <enum>QAbstractItemView::SelectRows</enum>
+                            </property>
+                            <property name="wordWrap">
+                              <bool>true</bool>
+                            </property>
+                            <attribute name="verticalHeaderVisible">
+                              <bool>false</bool>
+                            </attribute>
+                            <column>
+                              <property name="text">
+                                <string>Категория</string>
+                              </property>
+                            </column>
+                            <column>
+                              <property name="text">
+                                <string>Признак</string>
+                              </property>
+                            </column>
+                            <column>
+                              <property name="text">
+                                <string>Основание</string>
+                              </property>
+                            </column>
+                            <column>
+                              <property name="text">
+                                <string>Метод</string>
+                              </property>
+                            </column>
+                          </widget>
+                        </item>
+                      </layout>
+                    </widget>
+                    <widget class="QWidget" name="responseTab">
+                      <attribute name="title">
+                        <string>HTTP-ответ</string>
+                      </attribute>
+                      <layout class="QVBoxLayout" name="responseLayout">
+                        <property name="leftMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="rightMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="topMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="bottomMargin">
+                          <number>0</number>
+                        </property>
+                        <item>
+                          <widget class="QPlainTextEdit" name="responseView">
+                            <property name="readOnly">
+                              <bool>true</bool>
+                            </property>
+                          </widget>
+                        </item>
+                      </layout>
+                    </widget>
+                    <widget class="QWidget" name="bodyTab">
+                      <attribute name="title">
+                        <string>Тело ответа</string>
+                      </attribute>
+                      <layout class="QVBoxLayout" name="bodyLayout">
+                        <property name="leftMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="rightMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="topMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="bottomMargin">
+                          <number>0</number>
+                        </property>
+                        <item>
+                          <widget class="QPlainTextEdit" name="bodyView">
+                            <property name="readOnly">
+                              <bool>true</bool>
+                            </property>
+                          </widget>
+                        </item>
+                      </layout>
+                    </widget>
                   </widget>
                 </item>
               </layout>
@@ -287,15 +678,18 @@
         </item>
       </layout>
     </widget>
-    <widget class="QStatusBar" name="statusbar"/>
+    <widget class="QStatusBar" name="statusbar" />
   </widget>
   <tabstops>
+    <tabstop>historyButton</tabstop>
+    <tabstop>mainTabs</tabstop>
     <tabstop>nameInput</tabstop>
     <tabstop>urlInput</tabstop>
     <tabstop>addButton</tabstop>
     <tabstop>editButton</tabstop>
     <tabstop>deleteButton</tabstop>
     <tabstop>targetTable</tabstop>
+    <tabstop>goToScanButton</tabstop>
     <tabstop>timeoutInput</tabstop>
     <tabstop>depthInput</tabstop>
     <tabstop>maxPagesInput</tabstop>
@@ -304,7 +698,6 @@
     <tabstop>activeCheck</tabstop>
     <tabstop>scanButton</tabstop>
     <tabstop>cancelButton</tabstop>
-    <tabstop>historyButton</tabstop>
     <tabstop>exportButton</tabstop>
     <tabstop>pageSelect</tabstop>
     <tabstop>tabs</tabstop>
@@ -312,6 +705,6 @@
     <tabstop>responseView</tabstop>
     <tabstop>bodyView</tabstop>
   </tabstops>
-  <resources/>
-  <connections/>
+  <resources />
+  <connections />
 </ui>

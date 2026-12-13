@@ -88,6 +88,8 @@ string PassiveAnalyzer::databaseError(const HttpResponse& response) {
     "you have an error in your sql syntax",
     "sqlstate[",
     "pg::syntaxerror",
+    "syntax error at or near",
+    "psycopg2.errors.syntaxerror",
     "sqlite3.operationalerror",
     "unclosed quotation mark after the character string",
     "unterminated quoted string",
