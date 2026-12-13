@@ -87,7 +87,8 @@ string ReportExporter::pageInfo(const ScanResult& page) const {
   if (response.truncated) html += "<p>Тело ответа усечено, анализ неполный.</p>";
 
   if (page.findings.isEmpty()) {
-    html += "<p>Признаки не обнаружены. Это не подтверждает безопасность страницы.</p>";
+    if (!response.error.empty()) html += "<p>Анализ страницы не выполнен из-за ошибки запроса.</p>";
+    else html += "<p>Признаки не обнаружены. Это не подтверждает безопасность страницы.</p>";
 
     return html;
   }

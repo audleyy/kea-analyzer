@@ -61,6 +61,11 @@ ScanReport ScanEngine::scan(const string& url, const ScanSettings& settings, Sca
     report.pages.pushBack(page);
     progress.addCompleted();
 
+    if (task.depth == 0 && !page.response.error.empty()) {
+      if (!progress.isCancelled()) report.error = "Не удалось получить ответ от исходной страницы";
+      break;
+    }
+
     if (task.depth < settings.depth && !progress.isCancelled() &&
         visited.length() < maxPages) {
       Array<string> links = crawler.links(page.response, root.origin);

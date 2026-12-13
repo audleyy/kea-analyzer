@@ -40,6 +40,7 @@ private:
   void finishScan();
   void openHistory();
   void exportReport();
+  void manualXssCheck();
   void showReport(const QString& prefix = QString());
   void cancelScan();
   void updateProgress();

@@ -134,7 +134,7 @@ bool Crawler::isTagBoundary(char ch) const {
 bool Crawler::isIgnoredTag(const string& tag) const {
   const char* tags[] = {
     "script", "style", "textarea", "title",
-    "template", "noscript", "iframe", "xmp"
+    "template", "noscript", "iframe", "xmp", "noembed", "noframes", "select"
   };
 
   for (const char* name : tags) {
@@ -354,7 +354,7 @@ Array<string> Crawler::readRedirect(const HttpResponse& response, const string& 
 Array<string> Crawler::links(const HttpResponse& response, const string& origin) const {
   Array<string> found;
 
-  if (!response.error.empty()) return found;
+  if (!response.error.empty() || response.truncated) return found;
 
   if (isRedirect(response.statusCode)) {
     return readRedirect(response, origin);

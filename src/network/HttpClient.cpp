@@ -26,6 +26,8 @@ struct TransferData {
   HttpResponse& response;
   size_t headerBytes = 0;
   size_t bodyBytes = 0;
+  bool headersComplete = false;
+  bool contentTypeSeen = false;
 };
 
 int checkCancelled(void* userData, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
@@ -49,9 +51,20 @@ size_t readHeader(char* data, size_t size, size_t count, void* userData) {
       response->contentType.clear();
       response->body.clear();
       response->truncated = false;
+      response->error.clear();
       transfer->bodyBytes = 0;
+      transfer->headersComplete = false;
+      transfer->contentTypeSeen = false;
       return bytes;
     }
+
+    if (line == "\r\n" || line == "\n") {
+      transfer->headersComplete = true;
+      return bytes;
+    }
+
+    // Trailer-поля не являются начальными HTTP-заголовками ответа.
+    if (transfer->headersComplete) return bytes;
 
     size_t colon = line.find(':');
     if (colon == string::npos) return bytes;
@@ -61,7 +74,13 @@ size_t readHeader(char* data, size_t size, size_t count, void* userData) {
     header.value = trim(line.substr(colon + 1));
 
     if (header.name == "content-type") {
-      response->contentType = header.value;
+      if (transfer->contentTypeSeen) {
+        response->contentType.clear();
+        response->error = "Повторяющийся заголовок Content-Type";
+      } else {
+        response->contentType = header.value;
+        transfer->contentTypeSeen = true;
+      }
     }
 
     if (header.name == "set-cookie") {

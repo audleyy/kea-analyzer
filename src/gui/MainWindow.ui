@@ -616,6 +616,19 @@
                             </column>
                           </widget>
                         </item>
+                        <item>
+                          <widget class="QPushButton" name="manualXssButton">
+                            <property name="text">
+                              <string>Проверить XSS вручную</string>
+                            </property>
+                            <property name="enabled">
+                              <bool>false</bool>
+                            </property>
+                            <property name="toolTip">
+                              <string>Скопировать безопасный тестовый URL для отдельного профиля браузера</string>
+                            </property>
+                          </widget>
+                        </item>
                       </layout>
                     </widget>
                     <widget class="QWidget" name="responseTab">
@@ -702,6 +715,7 @@
     <tabstop>pageSelect</tabstop>
     <tabstop>tabs</tabstop>
     <tabstop>findingTable</tabstop>
+    <tabstop>manualXssButton</tabstop>
     <tabstop>responseView</tabstop>
     <tabstop>bodyView</tabstop>
   </tabstops>

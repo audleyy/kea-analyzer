@@ -3,8 +3,11 @@
 #include "report/ReportExporter.h"
 #include "report/ReportFile.h"
 #include "core/ScanEngine.h"
+#include "analysis/ActiveAnalyzer.h"
 
 #include <QHeaderView>
+#include <QApplication>
+#include <QClipboard>
 #include <QDateTime>
 #include <QFileDialog>
 #include <QStringList>
@@ -43,6 +46,7 @@ MainWindow::MainWindow(Storage& storage) : storage(storage) {
     if (!scanning && selectedRow() >= 0) ui.mainTabs->setCurrentWidget(ui.scanTab);
   });
   connect(ui.scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
+  connect(ui.manualXssButton, &QPushButton::clicked, this, &MainWindow::manualXssCheck);
   connect(ui.exportButton, &QPushButton::clicked, this, &MainWindow::exportReport);
   connect(ui.historyButton, &QPushButton::clicked, this, &MainWindow::openHistory);
   connect(ui.cancelButton, &QPushButton::clicked, this, &MainWindow::cancelScan);
@@ -218,6 +222,7 @@ void MainWindow::setScanning(bool active) {
   ui.mainTabs->setTabEnabled(ui.mainTabs->indexOf(ui.resultsTab), !active);
   ui.historyButton->setEnabled(!active);
   ui.exportButton->setEnabled(!active && reportReady);
+  ui.manualXssButton->setEnabled(!active && reportReady);
 }
 
 void MainWindow::startScan() {
@@ -393,9 +398,73 @@ void MainWindow::exportReport() {
   }
 }
 
+void MainWindow::manualXssCheck() {
+  if (scanning || !reportReady) return;
+
+  int index = ui.pageSelect->currentIndex();
+  int row = ui.findingTable->currentRow();
+
+  if (index < 0 || index >= ui.pageSelect->count() || row < 0) {
+    statusBar()->showMessage("Выберите признак XSS в таблице");
+    return;
+  }
+
+  const ScanResult& page = report.pages.get(index);
+
+  if (row >= ui.findingTable->rowCount() || !ui.findingTable->item(row, 0) ||
+      !ui.findingTable->item(row, 0)->isSelected()) return;
+
+  const Finding& finding = page.findings.get(row);
+
+  if (finding.category != "XSS" || finding.method != "Активный" ||
+      (finding.title != "Повторяемый признак внедрения HTML-разметки" &&
+       finding.title != "Подтверждено внедрение HTML-разметки")) {
+    statusBar()->showMessage("Выберите повторяемый признак внедрения HTML-разметки");
+    return;
+  }
+
+  string prefix = "Параметр ";
+  size_t end = finding.evidence.find(':', prefix.size());
+
+  if (finding.evidence.rfind(prefix, 0) != 0 || end == string::npos) return;
+
+  if (page.response.body.find("KEA-XSS-CHECK") != string::npos) {
+    statusBar()->showMessage("Контрольная строка уже присутствует в исходном ответе");
+    return;
+  }
+
+  string name = finding.evidence.substr(prefix.size(), end - prefix.size());
+  ActiveAnalyzer analyzer;
+  string url = analyzer.manualXssUrl(page.response.url, name);
+
+  if (url.empty()) {
+    statusBar()->showMessage("Ручная проверка разрешена только на локальном стенде");
+    return;
+  }
+
+  QMessageBox dialog(this);
+  dialog.setWindowTitle("Ручное подтверждение XSS");
+  dialog.setTextFormat(Qt::PlainText);
+  dialog.setText("Только для собственного локального тестового стенда. "
+    "Сначала проверьте, что заголовок исходной страницы отличается от KEA-XSS-CHECK. "
+    "Откройте скопированный URL в отдельном профиле браузера. "
+    "Если заголовок вкладки изменится на KEA-XSS-CHECK, тестовый JavaScript выполнился. "
+    "Приложение не открывает браузер и не отмечает результат подтвержденным автоматически.");
+  dialog.setDetailedText(QString::fromStdString(url));
+  QPushButton* copyButton = dialog.addButton("Копировать URL", QMessageBox::ActionRole);
+  dialog.addButton(QMessageBox::Close);
+  dialog.exec();
+
+  if (dialog.clickedButton() == copyButton) {
+    QApplication::clipboard()->setText(QString::fromStdString(url));
+    statusBar()->showMessage("Тестовый URL скопирован");
+  }
+}
+
 void MainWindow::showReport(const QString& prefix) {
   reportReady = true;
   ui.exportButton->setEnabled(!scanning);
+  ui.manualXssButton->setEnabled(!scanning);
 
   int findings = 0;
   int errors = 0;

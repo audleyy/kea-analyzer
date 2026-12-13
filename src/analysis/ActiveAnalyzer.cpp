@@ -83,6 +83,50 @@ bool ActiveAnalyzer::probe(const string& url, const string& origin, const ScanSe
   return response.error.empty() && !progress.isCancelled();
 }
 
+bool ActiveAnalyzer::comparable(const HttpResponse& response) const {
+  PassiveAnalyzer passive;
+
+  return response.error.empty() && !response.truncated &&
+         response.statusCode >= 200 && response.statusCode < 300 &&
+         !response.body.empty() && passive.databaseError(response).empty();
+}
+
+bool ActiveAnalyzer::sameResponse(const HttpResponse& first, const HttpResponse& second) const {
+  return first.statusCode == second.statusCode &&
+         first.contentType == second.contentType && first.body == second.body;
+}
+
+bool ActiveAnalyzer::confirmSql(const HttpResponse& baseline, const Parameter& parameter, const string& origin, const ScanSettings& settings, ScanProgress& progress) const {
+  string value = baseline.url.substr(parameter.start, parameter.length);
+
+  if (!isLocal(origin) || parameter.name != "id" || value.empty() ||
+      value.find_first_not_of("0123456789") != string::npos || !comparable(baseline)) return false;
+
+  string trueUrl = baseline.url, falseUrl = baseline.url;
+  size_t end = parameter.start + parameter.length;
+
+  trueUrl.insert(end, "%20AND%201%3D1");
+  falseUrl.insert(end, "%20AND%201%3D2");
+
+  HttpResponse trueResponse, falseResponse, repeated;
+
+  if (!probe(trueUrl, origin, settings, progress, trueResponse) ||
+      !comparable(trueResponse) || !sameResponse(baseline, trueResponse)) return false;
+
+  if (!probe(falseUrl, origin, settings, progress, falseResponse) ||
+      !comparable(falseResponse) || falseResponse.contentType != baseline.contentType ||
+      sameResponse(baseline, falseResponse)) return false;
+
+  if (!probe(trueUrl, origin, settings, progress, repeated) ||
+      !comparable(repeated) || !sameResponse(trueResponse, repeated)) return false;
+
+  if (!probe(falseUrl, origin, settings, progress, repeated) ||
+      !comparable(repeated) || !sameResponse(falseResponse, repeated)) return false;
+
+  return probe(baseline.url, origin, settings, progress, repeated) &&
+         comparable(repeated) && sameResponse(baseline, repeated);
+}
+
 bool ActiveAnalyzer::isHtml(const HttpResponse& response) const {
   string type = response.contentType.substr(0, response.contentType.find(';'));
 
@@ -143,8 +187,10 @@ bool ActiveAnalyzer::containsMarkup(const string& html, const string& marker) co
     string tag = lower.substr(pos + 1, nameEnd - pos - 1);
     pos = end + 1;
 
+    if (tag == "template" || tag == "svg" || tag == "math" || tag == "noscript") return false;
+
     if (tag == "script" || tag == "style" || tag == "textarea" || tag == "title" ||
-        tag == "template" || tag == "noscript" || tag == "iframe" || tag == "xmp" ||
+        tag == "iframe" || tag == "xmp" ||
         tag == "noembed" || tag == "noframes" || tag == "select") {
       size_t close = lower.find("</" + tag, pos);
 
@@ -194,6 +240,15 @@ void ActiveAnalyzer::checkSql(ScanResult& page, const Parameter& parameter, cons
 
   if (baseline.statusCode >= 300 || baseline.truncated || !passive.databaseError(baseline).empty()) return;
 
+  if (confirmSql(baseline, parameter, origin, settings, progress)) {
+    page.findings.pushBack({"SQL-инъекция", "Устойчивое различие ответов при SQL-условиях",
+      "Параметр " + parameter.name + ": истинное условие повторило исходный ответ, ложное дважды изменило его. "
+      "Исходный ответ стабилен. Высокая уверенность; требуется проверка серверной логики.", "Активный"});
+    return;
+  }
+
+  if (progress.isCancelled()) return;
+
   string url = baseline.url;
   size_t end = parameter.start + parameter.length;
   HttpResponse response;
@@ -231,9 +286,22 @@ void ActiveAnalyzer::checkXss(ScanResult& page, const Parameter& parameter, cons
   if (!probe(url, origin, settings, progress, response) || response.truncated ||
       response.statusCode < 200 || response.statusCode >= 300 || !isHtml(response)) return;
 
-  if (containsMarkup(response.body, "<kea-check-7f31>")) {
+  if (!containsMarkup(response.body, "<kea-check-7f31>")) return;
+
+  url = baseline.url;
+  url.replace(parameter.start, parameter.length, "%3Ckea-check-9b26%3E");
+
+  if (!containsMarkup(baseline.body, "<kea-check-9b26>") &&
+      probe(url, origin, settings, progress, response) && !response.truncated &&
+      response.statusCode >= 200 && response.statusCode < 300 && isHtml(response) &&
+      containsMarkup(response.body, "<kea-check-9b26>") &&
+      !containsMarkup(response.body, "<kea-check-7f31>")) {
+    page.findings.pushBack({"XSS", "Повторяемый признак внедрения HTML-разметки",
+      "Параметр " + parameter.name + ": два разных тестовых тега появились в HTML-разметке. "
+      "Разметка обнаружена эвристическим анализом; ее интерпретацию и выполнение JavaScript необходимо проверить в браузере.", "Активный"});
+  } else {
     page.findings.pushBack({"XSS", "Неэкранированная HTML-разметка в ответе",
-      "Параметр " + parameter.name + " отражается как HTML-тег. Возможна reflected XSS; выполнение JavaScript не проверялось.", "Активный"});
+      "Параметр " + parameter.name + ": найден тестовый тег, но повторная проверка не подтвердила результат.", "Активный"});
   }
 }
 
@@ -258,6 +326,29 @@ void ActiveAnalyzer::checkRedirect(ScanResult& page, const Parameter& parameter,
     page.findings.pushBack({"Перенаправление", "Признак открытого перенаправления",
       "Параметр " + name + " управляет Location. Переход на проверочный домен не выполнялся.", "Активный"});
   }
+}
+
+string ActiveAnalyzer::manualXssUrl(const string& url, const string& name) const {
+  Crawler crawler;
+  PageAddress address = crawler.resolve(url);
+
+  if (address.url.empty() || !isLocal(address.origin) || !isInputParameter(name)) return "";
+
+  Array<Parameter> items = parameters(address.url);
+
+  for (size_t i = 0; i < items.length(); i++) {
+    const Parameter& parameter = items.get(i);
+    if (parameter.name != name) continue;
+
+    string result = address.url;
+    result.replace(parameter.start, parameter.length,
+      "%3Cscript%3Edocument.title%3D%27KEA-XSS-CHECK%27%3C%2Fscript%3E");
+
+    PageAddress proof = crawler.resolve(result);
+    if (proof.origin == address.origin) return proof.url;
+  }
+
+  return "";
 }
 
 void ActiveAnalyzer::analyze(ScanResult& page, const string& origin, const ScanSettings& settings, ScanProgress& progress) {

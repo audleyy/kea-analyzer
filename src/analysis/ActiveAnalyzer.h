@@ -20,6 +20,9 @@ private:
   Array<Parameter> parameters(const string& url) const;
   bool probe(const string& url, const string& origin, const ScanSettings& settings, ScanProgress& progress, HttpResponse& response, bool cors = false) const;
 
+  bool sameResponse(const HttpResponse& first, const HttpResponse& second) const;
+  bool comparable(const HttpResponse& response) const;
+  bool confirmSql(const HttpResponse& baseline, const Parameter& parameter, const string& origin, const ScanSettings& settings, ScanProgress& progress) const;
   bool isHtml(const HttpResponse& response) const;
   size_t tagEnd(const string& html, size_t pos) const;
   bool containsMarkup(const string& html, const string& marker) const;
@@ -30,6 +33,7 @@ private:
   void checkRedirect(ScanResult& page, const Parameter& parameter, const string& origin, const ScanSettings& settings, ScanProgress& progress);
 
 public:
+  string manualXssUrl(const string& url, const string& name) const;
   void analyze(ScanResult& page, const string& origin, const ScanSettings& settings, ScanProgress& progress);
 };
 
