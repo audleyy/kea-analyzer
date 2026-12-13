@@ -181,7 +181,7 @@
                           </attribute>
                           <column>
                             <property name="text">
-                              <string>ID</string>
+                              <string>№</string>
                             </property>
                           </column>
                           <column>

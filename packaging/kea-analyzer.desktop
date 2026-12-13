@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kea Analyzer
+Exec=/usr/bin/kea
+Icon=security-high
+Terminal=false
+Categories=Utility;Qt;

@@ -6,6 +6,7 @@
 HistoryDialog::HistoryDialog(const Array<ScanRecord>& records, QWidget* parent)
   : QDialog(parent), records(records) {
   ui.setupUi(this);
+  ui.historyTable->verticalHeader()->hide();
   ui.historyTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
   ui.historyTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
   ui.historyTable->setRowCount(records.length());
@@ -13,7 +14,7 @@ HistoryDialog::HistoryDialog(const Array<ScanRecord>& records, QWidget* parent)
   for (int i = 0; i < ui.historyTable->rowCount(); i++) {
     const ScanRecord& record = records.get(i);
 
-    ui.historyTable->setItem(i, 0, new QTableWidgetItem(QString::number(record.id)));
+    ui.historyTable->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
     ui.historyTable->setItem(i, 1, new QTableWidgetItem(QString::fromStdString(record.target.name)));
     ui.historyTable->setItem(i, 2, new QTableWidgetItem(QString::fromStdString(record.target.url)));
     ui.historyTable->setItem(i, 3, new QTableWidgetItem(QString::fromStdString(record.startedAt)));
@@ -86,7 +87,7 @@ void HistoryDialog::compareScans() {
   }
 
   QString result = QString::fromStdString(newer.target.url) + "\n\n";
-  result += "Проверка #" + QString::number(older.id) + " → #" + QString::number(newer.id) + "\n";
+  result += "Проверка № " + QString::number(second + 1) + " → № " + QString::number(first + 1) + "\n";
   result += "Статус: " + statusText(older.status) + " → " + statusText(newer.status) + "\n";
   result += "Страниц: " + QString::number(older.pages) + " → " + QString::number(newer.pages) + "\n";
   result += "Признаков: " + QString::number(older.findings) + " → " + QString::number(newer.findings) + "\n";

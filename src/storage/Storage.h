@@ -61,6 +61,7 @@ public:
   Storage& operator=(const Storage&) = delete;
 
   bool isConnected() const;
+  void reconnect() { PQreset(connection); }
   string getError() const;
 
   bool hasPassphrase() const;

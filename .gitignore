@@ -4,6 +4,8 @@
 .vscode/
 .vscode
 
-
 .env
 .env.*
+.cache/
+
+/app/

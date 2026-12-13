@@ -1,0 +1,17 @@
+!CMakeLists.txt
+!src/
+!src/**
+!includes/
+!includes/**
+!sql/
+!sql/**
+!resources/
+!resources/**
+!packaging/
+!packaging/**
+packaging/pkg/
+packaging/src/
+packaging/*.pkg.tar.*
+**/CMakeCache.txt
+**/CMakeFiles/
+**/build/

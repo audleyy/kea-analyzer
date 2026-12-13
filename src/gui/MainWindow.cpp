@@ -104,7 +104,7 @@ void MainWindow::refreshTargets() {
   for (int i = 0; i < count; i++) {
     const Target& target = targets.get(i);
 
-    ui.targetTable->setItem(i, 0, new QTableWidgetItem(QString::number(target.id)));
+    ui.targetTable->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
 
     ui.targetTable->setItem(i, 1, new QTableWidgetItem(QString::fromStdString(target.name)));
 
@@ -328,7 +328,7 @@ void MainWindow::finishScan() {
 
   try {
     scanRecord.id = storage.saveScan(scanRecord.target, scanRecord.settings, report, scanRecord.startedAt);
-    statusBar()->showMessage("Результат сохранен | Проверка #" + QString::number(scanRecord.id));
+    statusBar()->showMessage("Результат сохранен в истории");
   } catch (const exception& error) {
     statusBar()->showMessage("Результат не сохранен в историю");
     QMessageBox::warning(this, "Ошибка хранилища", QString::fromUtf8(error.what()));
@@ -350,9 +350,9 @@ void MainWindow::openHistory() {
 
       report = storage.loadScan(id);
       scanRecord = records.get(i);
-      showReport("История #" + QString::number(id) + " | ");
+      showReport("История № " + QString::number(i + 1) + " | ");
 
-      statusBar()->showMessage("Загружена проверка #" + QString::number(id));
+      statusBar()->showMessage("Загружена проверка № " + QString::number(i + 1));
 
       return;
     }

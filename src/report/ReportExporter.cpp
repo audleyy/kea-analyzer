@@ -46,12 +46,7 @@ string ReportExporter::scanInfo(const ScanRecord& record, const ScanReport& repo
   string html = "<h2>Сведения о проверке</h2>";
   html += "<p><b>Цель:</b> " + escapeHtml(record.target.name) + "</p>";
   html += "<p><b>Адрес:</b> " + displayUrl(record.target.url) + "</p>";
-  html += "<p><b>Номер проверки:</b> ";
-
-  if (record.id > 0) html += to_string(record.id);
-  else html += "не сохранена в истории";
-
-  html += "</p><p><b>Начало (UTC):</b> " + escapeHtml(record.startedAt) + "</p>";
+  html += "<p><b>Начало (UTC):</b> " + escapeHtml(record.startedAt) + "</p>";
   html += "<p><b>Окончание (UTC):</b> " + escapeHtml(record.finishedAt) + "</p>";
   html += "<p><b>Статус:</b> " + statusText(report) + "</p>";
 

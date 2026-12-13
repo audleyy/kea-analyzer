@@ -3,8 +3,9 @@
 #include <QPalette>
 #include <QColor>
 #include <QMessageBox>
-#include <QInputDialog>
-#include <QLineEdit>
+#include <QProcess>
+#include <pwd.h>
+#include <unistd.h>
 #include <curl/curl.h>
 #include "gui/MainWindow.h"
 #include "gui/UnlockDialog.h"
@@ -35,16 +36,44 @@ int main(int argc, char* argv[]) {
     app.setStyleSheet(QString::fromUtf8(styleFile.readAll()));
   }
 
-  Storage storage("host=/var/run/postgresql dbname=kea_analyzer connect_timeout=5");
+  passwd* user = getpwuid(getuid());
+  if (!user || getuid() == 0) {
+    QMessageBox::critical(nullptr, "Kea", "Запустите программу от обычного пользователя Linux");
+    return 1;
+  }
+
+  QString account = QString::fromLocal8Bit(user->pw_name);
+  const char* database = "host=/run/postgresql port=5432 requirepeer=postgres dbname=kea_analyzer connect_timeout=5";
+  Storage storage(database);
 
   if (!storage.isConnected()) {
-    QMessageBox::critical(
-      nullptr,
-      "Ошибка PostgreSQL",
-      QString::fromStdString(storage.getError())
-    );
+    if (PQping(database) != PQPING_OK) {
+      QMessageBox::critical(nullptr, "PostgreSQL", "Локальный сервер PostgreSQL недоступен. Проверьте службу и порт 5432.");
+      return 1;
+    }
 
-    return 1;
+    auto answer = QMessageBox::question(nullptr, "Первый запуск",
+      "Не удалось подключиться к базе Kea. Создать ее для пользователя " + account +
+      "? Существующая база останется без изменений.", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) return 0;
+
+    int result = QProcess::execute("/usr/bin/pkexec", {
+      "--user", "postgres", "/usr/bin/psql", "-X", "-w",
+      "-d", "host=/run/postgresql port=5432 requirepeer=postgres dbname=postgres",
+      "-v", "ON_ERROR_STOP=1", "-v", "account=" + account,
+      "-f", "/usr/share/kea-analyzer/sql/setup.sql"
+    });
+
+    if (result != 0) {
+      QMessageBox::critical(nullptr, "PostgreSQL", "Настройка отменена или завершилась ошибкой. Проверьте установку пакета и права администратора.");
+      return 1;
+    }
+
+    storage.reconnect();
+    if (!storage.isConnected()) {
+      QMessageBox::critical(nullptr, "PostgreSQL", "Проверьте права на базу kea_analyzer и локальную аутентификацию peer.");
+      return 1;
+    }
   }
 
   try {

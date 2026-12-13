@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        include:
+          - name: debian
+            type: deb
+            image: debian:13-slim
+
+          - name: ubuntu
+            type: deb
+            image: ubuntu:24.04
+
+          - name: kali
+            type: deb
+            image: kalilinux/kali-rolling
+
+          - name: fedora
+            type: rpm
+            image: fedora:44
+
+          - name: arch
+            type: arch
+            image: archlinux:base-devel
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build package
+        run: |
+          docker build \
+            -f docker/${{ matrix.type }}.Dockerfile \
+            --build-arg IMAGE=${{ matrix.image }} \
+            -o dist .
+
+      - name: Rename package
+        run: |
+          for file in dist/*; do
+            mv "$file" "dist/${{ matrix.name }}-$(basename "$file")"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --verify-tag \
+            --generate-notes \
+            ./*

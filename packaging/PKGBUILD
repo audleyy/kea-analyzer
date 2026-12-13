@@ -1,0 +1,17 @@
+pkgname=kea-analyzer
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kea Analyzer desktop application"
+arch=('x86_64')
+options=(!debug)
+depends=('qt6-base' 'curl' 'postgresql' 'postgresql-libs' 'polkit' 'ca-certificates')
+makedepends=('cmake' 'pkgconf')
+
+build() {
+  cmake -S "$startdir/.." -B "$srcdir/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/build" -j2
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

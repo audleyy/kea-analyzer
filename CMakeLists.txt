@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(KeaAnalyzer LANGUAGES CXX)
+project(KeaAnalyzer VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,3 +40,19 @@ add_executable(kea
 
 target_include_directories(kea PRIVATE src includes)
 target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL PostgreSQL::PostgreSQL)
+
+install(TARGETS kea DESTINATION bin)
+install(FILES packaging/kea-analyzer.desktop DESTINATION share/applications)
+install(FILES sql/schema.sql sql/setup.sql DESTINATION share/kea-analyzer/sql)
+
+set(CPACK_PACKAGE_NAME "kea-analyzer")
+set(CPACK_PACKAGE_CONTACT "audleyy <audleyy@users.noreply.github.com>")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Kea Analyzer desktop application")
+set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "postgresql, postgresql-contrib, pkexec, ca-certificates, qt6-qpa-plugins")
+set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+set(CPACK_RPM_PACKAGE_REQUIRES "postgresql-server, postgresql-contrib, polkit, ca-certificates, qt6-qtbase-gui")
+include(CPack)
+
