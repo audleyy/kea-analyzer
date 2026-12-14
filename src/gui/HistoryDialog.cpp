@@ -98,7 +98,7 @@ void HistoryDialog::compareScans() {
 
   if (a.depth != b.depth || a.timeout != b.timeout || a.maxPages != b.maxPages || a.delay != b.delay || a.active != b.active) result += "\n\nНастройки проверок отличаются.";
 
-  result += "\nСравнение количества признаков не подтверждает появление или устранение уязвимостей.";
+  result += "\nСравнение количества признаков не подтверждает появление или устранение уязвимостей";
 
   QMessageBox message(this);
   message.setWindowTitle("Сравнение проверок");

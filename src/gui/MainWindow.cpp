@@ -33,8 +33,6 @@ MainWindow::MainWindow(Storage& storage) : storage(storage) {
   targets = storage.loadTargets();
   refreshTargets();
 
-  statusBar()->showMessage("Готов к работе | Хранилище разблокировано");
-
   connect(ui.addButton, &QPushButton::clicked, this, &MainWindow::addTarget);
   connect(ui.editButton, &QPushButton::clicked, this, &MainWindow::editTarget);
   connect(ui.deleteButton, &QPushButton::clicked, this, &MainWindow::deleteTarget);
@@ -190,7 +188,7 @@ void MainWindow::selectTarget() {
   ui.goToScanButton->setEnabled(selected && !scanning);
 
   if (!selected) {
-    ui.selectedTargetLabel->setText("Выберите цель на вкладке «Цели».");
+    ui.selectedTargetLabel->setText("Выберите цель на вкладке «Цели»");
     return;
   }
 
@@ -417,9 +415,8 @@ void MainWindow::manualXssCheck() {
   const Finding& finding = page.findings.get(row);
 
   if (finding.category != "XSS" || finding.method != "Активный" ||
-      (finding.title != "Повторяемый признак внедрения HTML-разметки" &&
-       finding.title != "Подтверждено внедрение HTML-разметки")) {
-    statusBar()->showMessage("Выберите повторяемый признак внедрения HTML-разметки");
+      finding.evidence.rfind("Параметр ", 0) != 0) {
+    statusBar()->showMessage("Выберите активный признак XSS");
     return;
   }
 
@@ -435,7 +432,7 @@ void MainWindow::manualXssCheck() {
 
   string name = finding.evidence.substr(prefix.size(), end - prefix.size());
   ActiveAnalyzer analyzer;
-  string url = analyzer.manualXssUrl(page.response.url, name);
+  string url = analyzer.manualXssUrl(page.response.url, name, finding.title);
 
   if (url.empty()) {
     statusBar()->showMessage("Ручная проверка разрешена только на локальном стенде");
@@ -445,11 +442,7 @@ void MainWindow::manualXssCheck() {
   QMessageBox dialog(this);
   dialog.setWindowTitle("Ручное подтверждение XSS");
   dialog.setTextFormat(Qt::PlainText);
-  dialog.setText("Только для собственного локального тестового стенда. "
-    "Сначала проверьте, что заголовок исходной страницы отличается от KEA-XSS-CHECK. "
-    "Откройте скопированный URL в отдельном профиле браузера. "
-    "Если заголовок вкладки изменится на KEA-XSS-CHECK, тестовый JavaScript выполнился. "
-    "Приложение не открывает браузер и не отмечает результат подтвержденным автоматически.");
+  dialog.setText("Только для собственного локального тестового стенда. Сначала проверьте, что заголовок исходной страницы отличается от KEA-XSS-CHECK. Откройте скопированный URL в отдельном профиле браузера. Если заголовок вкладки изменится на KEA-XSS-CHECK, тестовый JavaScript выполнился. Приложение не открывает браузер и не отмечает результат подтвержденным автоматически");
   dialog.setDetailedText(QString::fromStdString(url));
   QPushButton* copyButton = dialog.addButton("Копировать URL", QMessageBox::ActionRole);
   dialog.addButton(QMessageBox::Close);
@@ -562,4 +555,3 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   }
   event->accept();
 }
-

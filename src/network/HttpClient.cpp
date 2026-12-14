@@ -63,7 +63,6 @@ size_t readHeader(char* data, size_t size, size_t count, void* userData) {
       return bytes;
     }
 
-    // Trailer-поля не являются начальными HTTP-заголовками ответа.
     if (transfer->headersComplete) return bytes;
 
     size_t colon = line.find(':');
@@ -148,6 +147,10 @@ size_t readBody(char* data, size_t size, size_t count, void* userData) {
 }
 
 HttpResponse HttpClient::get(const string& url, int timeout, const ScanProgress* progress, bool corsProbe) {
+  return request(url, "GET", timeout, progress, corsProbe ? "https://kea-check.invalid" : "");
+}
+
+HttpResponse HttpClient::request(const string& url, const string& method, int timeout, const ScanProgress* progress, const string& origin, const string& host) {
   HttpResponse response;
   response.url = url;
 
@@ -190,6 +193,12 @@ HttpResponse HttpClient::get(const string& url, int timeout, const ScanProgress*
     return response;
   }
 
+  if (method != "GET" && curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, method.c_str()) != CURLE_OK) {
+    curl_easy_cleanup(curl);
+    response.error = "Не удалось задать метод запроса";
+    return response;
+  }
+
   if (progress != nullptr) {
     if (curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L) != CURLE_OK ||
         curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, checkCancelled) != CURLE_OK ||
@@ -202,14 +211,14 @@ HttpResponse HttpClient::get(const string& url, int timeout, const ScanProgress*
 
   curl_slist* headers = nullptr;
 
-  if (corsProbe) {
-    headers = curl_slist_append(nullptr, "Origin: https://kea-check.invalid");
-    if (headers == nullptr || curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers) != CURLE_OK) {
-      curl_slist_free_all(headers);
-      curl_easy_cleanup(curl);
-      response.error = "Не удалось подготовить проверку CORS";
-      return response;
-    }
+  if (!origin.empty()) headers = curl_slist_append(headers, ("Origin: " + origin).c_str());
+  if (!host.empty()) headers = curl_slist_append(headers, ("Host: " + host).c_str());
+
+  if (headers != nullptr && curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers) != CURLE_OK) {
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+    response.error = "Не удалось подготовить заголовки запроса";
+    return response;
   }
 
   CURLcode result = curl_easy_perform(curl);

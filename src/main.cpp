@@ -48,13 +48,13 @@ int main(int argc, char* argv[]) {
 
   if (!storage.isConnected()) {
     if (PQping(database) != PQPING_OK) {
-      QMessageBox::critical(nullptr, "PostgreSQL", "Локальный сервер PostgreSQL недоступен. Проверьте службу и порт 5432.");
+      QMessageBox::critical(nullptr, "PostgreSQL", "Локальный сервер PostgreSQL недоступен. Проверьте службу и порт 5432");
       return 1;
     }
 
     auto answer = QMessageBox::question(nullptr, "Первый запуск",
       "Не удалось подключиться к базе Kea. Создать ее для пользователя " + account +
-      "? Существующая база останется без изменений.", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+      "? Существующая база останется без изменений", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) return 0;
 
     int result = QProcess::execute("/usr/bin/pkexec", {
@@ -65,13 +65,13 @@ int main(int argc, char* argv[]) {
     });
 
     if (result != 0) {
-      QMessageBox::critical(nullptr, "PostgreSQL", "Настройка отменена или завершилась ошибкой. Проверьте установку пакета и права администратора.");
+      QMessageBox::critical(nullptr, "PostgreSQL", "Настройка отменена или завершилась ошибкой. Проверьте установку пакета и права администратора");
       return 1;
     }
 
     storage.reconnect();
     if (!storage.isConnected()) {
-      QMessageBox::critical(nullptr, "PostgreSQL", "Проверьте права на базу kea_analyzer и локальную аутентификацию peer.");
+      QMessageBox::critical(nullptr, "PostgreSQL", "Проверьте права на базу kea_analyzer и локальную аутентификацию peer");
       return 1;
     }
   }
