@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(KeaAnalyzer VERSION 0.3.4 LANGUAGES CXX)
+project(KeaAnalyzer VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,7 +42,6 @@ target_include_directories(kea PRIVATE src includes)
 target_link_libraries(kea PRIVATE Qt6::Widgets Qt6::Concurrent PkgConfig::CURL PostgreSQL::PostgreSQL)
 
 install(TARGETS kea DESTINATION bin)
-install(FILES packaging/kea-analyzer.desktop DESTINATION share/applications)
 install(FILES sql/schema.sql sql/setup.sql DESTINATION share/kea-analyzer/sql)
 
 set(CPACK_PACKAGE_NAME "kea-analyzer")
