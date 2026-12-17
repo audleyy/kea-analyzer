@@ -1,5 +1,5 @@
-ARG IMAGE=debian:13-slim AS build
-FROM (${IMAGE}) AS build
+ARG IMAGE=debian:13-slim
+FROM ${IMAGE} AS build
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
     build-essential cmake pkg-config qt6-base-dev \
