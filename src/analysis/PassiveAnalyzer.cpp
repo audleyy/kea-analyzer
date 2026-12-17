@@ -171,7 +171,7 @@ Array<Finding> PassiveAnalyzer::analyze(const HttpResponse& response) {
     if (name == "referrer-policy" && !value.empty()) {
       hasReferrerPolicy = true;
       if (normalized == "unsafe-url") {
-        findings.pushBack({"Заголовки", "Referrer-Policy: unsafe-url", "Полный URL может передаваться другим сайтам."});
+        findings.pushBack({"Заголовки", "Referrer-Policy: unsafe-url", "Полный URL может передаваться другим сайтам"});
       }
     }
 
@@ -186,38 +186,38 @@ Array<Finding> PassiveAnalyzer::analyze(const HttpResponse& response) {
   }
 
   if (!https && lower(response.scheme) == "http") {
-    findings.pushBack({"Транспорт", "Незашифрованный HTTP", "Ответ получен по HTTP."});
+    findings.pushBack({"Транспорт", "Незашифрованный HTTP", "Ответ получен по HTTP"});
   }
 
   if (html && !hasCsp) {
-    findings.pushBack({"Заголовки", "Нет CSP", "В HTML-ответе нет непустого Content-Security-Policy."});
+    findings.pushBack({"Заголовки", "Нет CSP", "В HTML-ответе нет непустого Content-Security-Policy"});
   }
 
   if (!hasNoSniff) {
-    findings.pushBack({"Заголовки", "Нет X-Content-Type-Options: nosniff", "Заголовок отсутствует или отличается от nosniff."});
+    findings.pushBack({"Заголовки", "Нет X-Content-Type-Options: nosniff", "Заголовок отсутствует или отличается от nosniff"});
   }
 
   if (html && !hasFrameProtection) {
-    findings.pushBack({"Заголовки", "Не найдена защита от встраивания", "Нет X-Frame-Options DENY/SAMEORIGIN или CSP frame-ancestors с аргументом."});
+    findings.pushBack({"Заголовки", "Не найдена защита от встраивания", "Нет X-Frame-Options DENY/SAMEORIGIN или CSP frame-ancestors с аргументом"});
   }
   
   if (https && !hasHsts) {
-    findings.pushBack({"Заголовки", "Нет действующего HSTS", "Не найден Strict-Transport-Security с положительным max-age."});
+    findings.pushBack({"Заголовки", "Нет действующего HSTS", "Не найден Strict-Transport-Security с положительным max-age"});
   }
 
   if (html && !hasReferrerPolicy) {
-    findings.pushBack({"Заголовки", "Нет явной Referrer-Policy", "Рекомендация по настройке: браузер может применять собственную политику по умолчанию."});
+    findings.pushBack({"Заголовки", "Нет явной Referrer-Policy", "Рекомендация по настройке: браузер может применять собственную политику по умолчанию"});
   }
 
   if (allowOrigin == "*") {
-    findings.pushBack({"CORS", "Разрешен любой Origin", "Допустимо для общедоступных данных; конфигурацию следует проверить."});
+    findings.pushBack({"CORS", "Разрешен любой Origin", "Допустимо для общедоступных данных; конфигурацию следует проверить"});
     if (allowCredentials) {
       findings.pushBack({"CORS", "Wildcard вместе с credentials", "Браузеры не разрешают credentialed CORS при ACAO: *."});
     }
   }
 
   if (allowOrigin == "null" && allowCredentials) {
-    findings.pushBack({"CORS", "Origin null вместе с credentials", "Следует проверить допустимость доступа из контекстов с непрозрачным origin."});
+    findings.pushBack({"CORS", "Origin null вместе с credentials", "Следует проверить допустимость доступа из контекстов с непрозрачным origin"});
   }
 
   string error = databaseError(response);
@@ -231,23 +231,23 @@ Array<Finding> PassiveAnalyzer::analyze(const HttpResponse& response) {
   if (response.statusCode >= 200 && response.statusCode < 300) {
     if (path.size() >= 5 && path.substr(path.size() - 5) == "/.env" &&
         (body.find("db_password=") != string::npos || body.find("api_key=") != string::npos)) {
-      findings.pushBack({"Раскрытие информации", "Признак доступности файла .env", "Ответ содержит характерные имена переменных окружения; значения не выводятся в основание."});
+      findings.pushBack({"Раскрытие информации", "Признак доступности файла .env", "Ответ содержит характерные имена переменных окружения; значения не выводятся в основание"});
     }
 
     if (path.size() >= 12 && path.substr(path.size() - 12) == "/.git/config" &&
         body.find("[core]") != string::npos && body.find("repositoryformatversion") != string::npos) {
-      findings.pushBack({"Раскрытие информации", "Признак доступности настроек Git", "Ответ содержит характерные поля конфигурации Git."});
+      findings.pushBack({"Раскрытие информации", "Признак доступности настроек Git", "Ответ содержит характерные поля конфигурации Git"});
     }
   }
 
   if (html) {
     if (body.find("<title>index of ") != string::npos && body.find("parent directory") != string::npos) {
-      findings.pushBack({"Раскрытие информации", "Признаки листинга каталога", "Найдены характерные элементы страницы Index of."});
+      findings.pushBack({"Раскрытие информации", "Признаки листинга каталога", "Найдены характерные элементы страницы Index of"});
     }
 
     if (body.find("traceback (most recent call last)") != string::npos ||
         body.find("stack trace:") != string::npos) {
-      findings.pushBack({"Раскрытие информации", "Признак трассировки исключения", "Ответ содержит характерный маркер трассировки."});
+      findings.pushBack({"Раскрытие информации", "Признак трассировки исключения", "Ответ содержит характерный маркер трассировки"});
     }
   }
 

@@ -1,8 +1,7 @@
 #include "UnlockDialog.h"
 
 UnlockDialog::UnlockDialog(Storage& storage)
-  : storage(storage),
-    creating(!storage.hasPassphrase()) {
+: storage(storage), creating(!storage.hasPassphrase()) {
   ui.setupUi(this);
 
   ui.confirmEdit->setVisible(creating);

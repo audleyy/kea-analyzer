@@ -1,4 +1,3 @@
--- Только новая база. Существующую установщик не изменяет.
 SELECT EXISTS (SELECT FROM pg_database WHERE datname = 'kea_analyzer') AS present
 \gset
 \if :present
