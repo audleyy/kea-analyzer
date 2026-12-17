@@ -1,6 +1,31 @@
 #include "Storage.h"
 
+#include <charconv>
+#include <cmath>
+
 using namespace std;
+
+string formatRequestTime(double seconds) {
+  if (!isfinite(seconds) || seconds < 0) throw runtime_error("Некорректное время запроса");
+
+  char buffer[64];
+  to_chars_result result = to_chars(buffer, buffer + sizeof(buffer), seconds);
+  if (result.ec != errc()) throw runtime_error("Не удалось записать время запроса");
+
+  return string(buffer, result.ptr);
+}
+
+double parseRequestTime(const string& text) {
+  double seconds = 0;
+  const char* end = text.data() + text.size();
+  from_chars_result result = from_chars(text.data(), end, seconds);
+
+  if (result.ec != errc() || result.ptr != end || !isfinite(seconds) || seconds < 0) {
+    throw runtime_error("Некорректное время запроса в истории");
+  }
+
+  return seconds;
+}
 
 void Storage::executeCommand(const string& fileName, int count, const char* const* params) const {
   PGresult* result = executeQuery(fileName, count, params);
@@ -147,7 +172,7 @@ int Storage::saveResponse(int scanId, const ScanResult& page) {
   string id = to_string(scanId);
   string url = toHex(response.url);
   string code = to_string(response.statusCode);
-  string time = to_string(response.requestTime);
+  string time = formatRequestTime(response.requestTime);
   string contentType = toHex(response.contentType);
   string headers = toHex(packHeaders(response.headers));
   string body = toHex(response.body);
@@ -300,7 +325,7 @@ Array<ScanResult> Storage::loadResponses(int scanId) const {
       response.url = fromHex(PQgetvalue(result, i, 1));
       response.scheme = PQgetvalue(result, i, 2);
       response.statusCode = stol(PQgetvalue(result, i, 3));
-      response.requestTime = stod(PQgetvalue(result, i, 4));
+      response.requestTime = parseRequestTime(PQgetvalue(result, i, 4));
       response.contentType = fromHex(PQgetvalue(result, i, 5));
 
       response.headers = unpackHeaders(fromHex(PQgetvalue(result, i, 6)));

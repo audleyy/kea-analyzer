@@ -67,7 +67,6 @@ CREATE TABLE IF NOT EXISTS kea.findings (
   evidence BYTEA NOT NULL
 );
 
--- Дополнительные поля истории для уже созданных баз данных.
 ALTER TABLE kea.scans
   ADD COLUMN IF NOT EXISTS delay INTEGER NOT NULL DEFAULT 300 CHECK (delay BETWEEN 250 AND 5000),
   ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT FALSE,

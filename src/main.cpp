@@ -52,9 +52,8 @@ int main(int argc, char* argv[]) {
       return 1;
     }
 
-    auto answer = QMessageBox::question(nullptr, "Первый запуск",
-      "Не удалось подключиться к базе Kea. Создать ее для пользователя " + account +
-      "? Существующая база останется без изменений", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    QMessageBox::StandardButton answer = QMessageBox::question(nullptr, "Первый запуск", "Не удалось подключиться к базе Kea. Создать ее для пользователя " + account + "? Существующая база останется без изменений", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    
     if (answer != QMessageBox::Yes) return 0;
 
     int result = QProcess::execute("/usr/bin/pkexec", {
