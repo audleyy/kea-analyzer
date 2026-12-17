@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: debian
@@ -19,7 +20,7 @@ jobs:
 
           - name: ubuntu
             type: deb
-            image: ubuntu:24.04
+            image: ubuntu:26.04
 
           - name: kali
             type: deb
@@ -38,6 +39,7 @@ jobs:
 
       - run: |
           docker build \
+            --progress=plain \
             -f docker/${{ matrix.type }}.Dockerfile \
             --build-arg IMAGE=${{ matrix.image }} \
             -o dist .
@@ -72,10 +74,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-          sha256sum * > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" \
             --draft \
             --verify-tag \
             --generate-notes \
             ./*
-            
